@@ -166,7 +166,8 @@ class MediaWidgetProvider : AppWidgetProvider() {
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             val openActions = PendingIntent.getActivity(context, id, actions,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            views.setOnClickPendingIntent(R.id.widget_media_root, openActions)
+            views.setOnClickPendingIntent(R.id.widget_media_image, openActions)
+            views.setPendingIntentTemplate(R.id.widget_media_stack, openActions)
 
             if (videoFile?.isFile == true && videoFile.extension.equals("mp4", true)) {
                 views.setViewVisibility(R.id.widget_media_image, View.VISIBLE)
