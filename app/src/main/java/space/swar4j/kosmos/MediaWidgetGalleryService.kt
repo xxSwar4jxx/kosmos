@@ -9,13 +9,13 @@ import android.view.View
 import java.io.File
 
 class MediaWidgetGalleryService : RemoteViewsService() {
-    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
+    override fun onGetViewFactory(intent: Intent): RemoteViewsService.RemoteViewsFactory =
         GalleryFactory(applicationContext, intent.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, -1))
 
     private class GalleryFactory(
         private val context: android.content.Context,
         private val widgetId: Int
-    ) : RemoteViewsFactory {
+    ) : RemoteViewsService.RemoteViewsFactory {
         private var files: List<File> = emptyList()
 
         override fun onCreate() = load()
