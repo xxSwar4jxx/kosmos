@@ -173,10 +173,11 @@ class MediaWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_media_stack, View.GONE)
                 views.setViewVisibility(R.id.widget_media_placeholder, View.GONE)
                 runCatching {
-                    MediaMetadataRetriever().use { retriever ->
+                    val retriever = MediaMetadataRetriever()
+                    try {
                         retriever.setDataSource(videoFile.absolutePath)
                         retriever.getFrameAtTime(0)?.let { views.setImageViewBitmap(R.id.widget_media_image, it); it.recycle() }
-                    }
+                    } finally { runCatching { retriever.release() } }
                 }
                 views.setRemoteAdapter(R.id.widget_media_stack, Intent(context, MediaWidgetGalleryService::class.java)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
@@ -469,7 +470,8 @@ class MediaWidgetPlaybackService : Service() {
             val now = SystemClock.elapsedRealtime()
             var hasVideo = false
             ids.forEach { id ->
-                val name = prefs.getString("media_$id", null) ?: return@forEach
+                val name = prefs.getString("video_$id", null)
+                    ?: prefs.getString("media_$id", null) ?: return@forEach
                 val file = File(File(filesDir, "widget_media"), name)
                 if (!file.isFile || !file.extension.equals("mp4", true)) return@forEach
                 hasVideo = true
@@ -490,6 +492,8 @@ class MediaWidgetPlaybackService : Service() {
                         (bitmap.height * scale).toInt().coerceAtLeast(1), true) else bitmap
                     val views = RemoteViews(packageName, R.layout.widget_media)
                     views.setImageViewBitmap(R.id.widget_media_image, output)
+                    views.setViewVisibility(R.id.widget_media_image, View.VISIBLE)
+                    views.setViewVisibility(R.id.widget_media_stack, View.GONE)
                     views.setViewVisibility(R.id.widget_media_placeholder, View.GONE)
                     val actions = PendingIntent.getActivity(this@MediaWidgetPlaybackService, id,
                         Intent(this@MediaWidgetPlaybackService, MediaWidgetActionsActivity::class.java)
@@ -502,7 +506,7 @@ class MediaWidgetPlaybackService : Service() {
                 }
             }
             if (!hasVideo) { stopSelf(); return }
-            handler.postDelayed(this, 62L)
+            handler.postDelayed(this, 33L)
         }
     }
 
