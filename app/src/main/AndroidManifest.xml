@@ -41,6 +41,7 @@
         <activity android:name=".MediaWidgetManageActivity" android:exported="false" />
         <activity android:name=".MediaWidgetViewerActivity" android:exported="false" />
         <service android:name=".MediaWidgetPlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <service android:name=".MediaWidgetGalleryService" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS" />
 
         <service
             android:name=".KosmosLiveWallpaperService"
