@@ -1,6 +1,7 @@
 package space.swar4j.kosmos
 
 import android.content.Intent
+import android.content.ComponentName
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import android.graphics.BitmapFactory
@@ -26,6 +27,7 @@ class MediaWidgetGalleryService : RemoteViewsService() {
             val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return null
             val views = RemoteViews(context.packageName, R.layout.widget_media_gallery_item)
             views.setImageViewBitmap(R.id.widget_gallery_item_image, bitmap)
+            views.setOnClickFillInIntent(R.id.widget_gallery_item_root, Intent().putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
             bitmap.recycle()
             return views
         }
