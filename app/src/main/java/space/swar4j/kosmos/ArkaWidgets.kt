@@ -151,30 +151,55 @@ class MediaWidgetProvider : AppWidgetProvider() {
     companion object {
         fun update(context: Context, manager: AppWidgetManager, id: Int) {
             val prefs = context.getSharedPreferences("arka_media_widgets", Context.MODE_PRIVATE)
-            val name = prefs.getString("media_$id", null)
-            val file = name?.let { File(File(context.filesDir, "widget_media"), it) }
+            val directory = File(context.filesDir, "widget_media")
+            val videoName = prefs.getString("video_$id", null)
+            val legacyName = prefs.getString("media_$id", null)
+            val videoFile = (videoName ?: legacyName)?.let { File(directory, it) }
+            val imageNames = prefs.getStringSet("images_$id", emptySet()).orEmpty()
+            val imageFiles = imageNames.map { File(directory, it) }.filter { it.isFile }.sortedBy { it.name }
+            val legacyImage = if (videoName == null && imageNames.isEmpty()) {
+                legacyName?.let { File(directory, it) }?.takeIf { it.isFile && !it.extension.equals("mp4", true) }
+            } else null
+
             val views = RemoteViews(context.packageName, R.layout.widget_media)
-            if (file != null && file.isFile) {
-                val bitmap = if (file.extension.equals("mp4", true)) {
-                    val retriever = MediaMetadataRetriever()
-                    try {
-                        retriever.setDataSource(file.absolutePath)
-                        retriever.getFrameAtTime(0)
-                    } catch (_: Exception) { null } finally { runCatching { retriever.release() } }
-                } else BitmapFactory.decodeFile(file.absolutePath)
-                if (bitmap != null) {
-                    views.setImageViewBitmap(R.id.widget_media_image, bitmap)
-                    views.setViewVisibility(R.id.widget_media_placeholder, View.GONE)
-                }
-            } else {
-                views.setImageViewResource(R.id.widget_media_image, R.drawable.zerotech_logo)
-                views.setViewVisibility(R.id.widget_media_placeholder, View.VISIBLE)
-            }
             val actions = Intent(context, MediaWidgetActionsActivity::class.java)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             val openActions = PendingIntent.getActivity(context, id, actions,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             views.setOnClickPendingIntent(R.id.widget_media_root, openActions)
+
+            if (videoFile?.isFile == true && videoFile.extension.equals("mp4", true)) {
+                views.setViewVisibility(R.id.widget_media_image, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_media_stack, View.GONE)
+                views.setViewVisibility(R.id.widget_media_placeholder, View.GONE)
+                runCatching {
+                    MediaMetadataRetriever().use { retriever ->
+                        retriever.setDataSource(videoFile.absolutePath)
+                        retriever.getFrameAtTime(0)?.let { views.setImageViewBitmap(R.id.widget_media_image, it); it.recycle() }
+                    }
+                }
+                views.setRemoteAdapter(R.id.widget_media_stack, Intent(context, MediaWidgetGalleryService::class.java)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+            } else if (imageFiles.isNotEmpty()) {
+                views.setViewVisibility(R.id.widget_media_image, View.GONE)
+                views.setViewVisibility(R.id.widget_media_stack, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_media_placeholder, View.GONE)
+                views.setRemoteAdapter(R.id.widget_media_stack, Intent(context, MediaWidgetGalleryService::class.java)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+                manager.notifyAppWidgetViewDataChanged(id, R.id.widget_media_stack)
+            } else if (legacyImage != null) {
+                views.setViewVisibility(R.id.widget_media_image, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_media_stack, View.GONE)
+                views.setViewVisibility(R.id.widget_media_placeholder, View.GONE)
+                BitmapFactory.decodeFile(legacyImage.absolutePath)?.let {
+                    views.setImageViewBitmap(R.id.widget_media_image, it)
+                    it.recycle()
+                }
+            } else {
+                views.setViewVisibility(R.id.widget_media_image, View.GONE)
+                views.setViewVisibility(R.id.widget_media_stack, View.GONE)
+                views.setViewVisibility(R.id.widget_media_placeholder, View.VISIBLE)
+            }
             manager.updateAppWidget(id, views)
         }
 
@@ -185,7 +210,6 @@ class MediaWidgetProvider : AppWidgetProvider() {
         }
     }
 }
-
 class MediaWidgetActionsActivity : Activity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
