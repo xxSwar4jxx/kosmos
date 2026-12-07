@@ -80,52 +80,55 @@ class PresetsWidgetProvider : AppWidgetProvider() {
 
             val theme = context.getSharedPreferences("arka_settings", Context.MODE_PRIVATE)
                 .getString("theme_mode", "default") ?: "default"
-            val (surfaceColor, buttonColor, textColor) = when (theme) {
-                "light" -> Triple(0xFFFFFFFF.toInt(), 0xFFF0F0F0.toInt(), 0xFF202124.toInt())
-                "forest" -> Triple(0xFF07140D.toInt(), 0xFF1B3525.toInt(), 0xFFE2F3E4.toInt())
-                "dark" -> Triple(0xFF000000.toInt(), 0xFF202020.toInt(), 0xFFFFE9C7.toInt())
-                "system" -> Triple(0xFF15171C.toInt(), 0xFF24262D.toInt(), 0xFFFFE9C7.toInt())
-                else -> Triple(0xFF15171C.toInt(), 0xFF24262D.toInt(), 0xFFFFE9C7.toInt())
+            val textColor = when (theme) {
+                "light" -> 0xFF18352B.toInt()
+                "forest" -> 0xFFE7F5E9.toInt()
+                "dark" -> 0xFFFFE9C7.toInt()
+                else -> 0xFFF0F8F3.toInt()
             }
             val views = RemoteViews(context.packageName, R.layout.widget_presets)
-            views.setInt(R.id.widget_presets_root, "setBackgroundColor", surfaceColor)
             views.setTextColor(R.id.widget_preset_title, textColor)
             views.setTextColor(R.id.widget_preset_empty, textColor)
-            val buttonIds = intArrayOf(
+            val tileIds = intArrayOf(
                 R.id.widget_preset_1, R.id.widget_preset_2, R.id.widget_preset_3, R.id.widget_preset_4,
                 R.id.widget_preset_5, R.id.widget_preset_6, R.id.widget_preset_7, R.id.widget_preset_8
             )
-            val minWidth = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
-                .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180)
-            val compact = minWidth < 230
-            buttonIds.forEachIndexed { index, buttonId ->
+            val imageIds = intArrayOf(
+                R.id.widget_preset_image_1, R.id.widget_preset_image_2,
+                R.id.widget_preset_image_3, R.id.widget_preset_image_4,
+                R.id.widget_preset_image_5, R.id.widget_preset_image_6,
+                R.id.widget_preset_image_7, R.id.widget_preset_image_8
+            )
+            val labelIds = intArrayOf(
+                R.id.widget_preset_label_1, R.id.widget_preset_label_2,
+                R.id.widget_preset_label_3, R.id.widget_preset_label_4,
+                R.id.widget_preset_label_5, R.id.widget_preset_label_6,
+                R.id.widget_preset_label_7, R.id.widget_preset_label_8
+            )
+            tileIds.forEachIndexed { index, tileId ->
                 val file = presets.getOrNull(index)
                 if (file == null) {
-                    views.setViewVisibility(buttonId, View.GONE)
+                    views.setViewVisibility(tileId, View.GONE)
                 } else {
-                    val rawName = file.nameWithoutExtension
-                    val cleanName = rawName
+                    val savedName = file.nameWithoutExtension
                         .replace(Regex("[ _]?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}.*$"), "")
                         .removePrefix("preset_").replace('_', ' ').trim()
-                    val fullLabel = when (cleanName.lowercase()) {
-                        "retro prism" -> "Prism"
-                        "retro orbit" -> "Orbit"
-                        "retro spectrum" -> "Spectrum"
-                        "retro bluehour" -> "Blue Hour"
-                        else -> cleanName.ifBlank { "Preset ${index + 1}" }
-                    }
-                    val label = if (compact || fullLabel.length > 9) "P${index + 1}" else fullLabel
-                    views.setTextViewText(buttonId, label)
-                    views.setTextColor(buttonId, textColor)
-                    views.setInt(buttonId, "setBackgroundColor", buttonColor)
-                    views.setViewVisibility(buttonId, View.VISIBLE)
+                        .ifBlank { "Preset ${index + 1}" }
+                    views.setTextViewText(labelIds[index], savedName)
+                    views.setTextColor(labelIds[index], textColor)
+                    createPresetBlurredPreview(file)?.let { bitmap ->
+                        views.setImageViewBitmap(imageIds[index], bitmap)
+                        views.setViewVisibility(imageIds[index], View.VISIBLE)
+                        bitmap.recycle()
+                    } ?: views.setViewVisibility(imageIds[index], View.GONE)
+                    views.setViewVisibility(tileId, View.VISIBLE)
                     val apply = Intent(context, PresetsWidgetProvider::class.java)
                         .setAction(ACTION_APPLY_PRESET).putExtra(EXTRA_PRESET_FILE, file.name)
                     val click = PendingIntent.getBroadcast(
                         context, id * 10 + index, apply,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
-                    views.setOnClickPendingIntent(buttonId, click)
+                    views.setOnClickPendingIntent(tileId, click)
                 }
             }
             views.setViewVisibility(
@@ -133,6 +136,28 @@ class PresetsWidgetProvider : AppWidgetProvider() {
                 if (presets.isEmpty()) View.VISIBLE else View.GONE
             )
             manager.updateAppWidget(id, views)
+        }
+
+        private fun createPresetBlurredPreview(file: File): Bitmap? {
+            val source = runCatching {
+                if (file.extension.lowercase() in setOf("mp4", "gif")) {
+                    MediaMetadataRetriever().use { retriever ->
+                        retriever.setDataSource(file.absolutePath)
+                        retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    }
+                } else {
+                    val options = BitmapFactory.Options().apply { inSampleSize = 8 }
+                    BitmapFactory.decodeFile(file.absolutePath, options)
+                }
+            }.getOrNull() ?: return null
+            return try {
+                val tiny = Bitmap.createScaledBitmap(source, 36, 36, true)
+                val blurred = Bitmap.createScaledBitmap(tiny, 420, 300, true)
+                if (tiny !== source) tiny.recycle()
+                blurred
+            } finally {
+                source.recycle()
+            }
         }
 
         fun refresh(context: Context) {
