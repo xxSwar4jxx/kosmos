@@ -215,7 +215,7 @@ private fun KosmosScreen(
             val update = withContext(Dispatchers.IO) { ArkaUpdateManager.checkForUpdates(context) }
             availableUpdate = update
             lastSuccessfulUpdateCheckAt = System.currentTimeMillis()
-            val skippedBuild = settings.getInt("skipped_update_build", -1)
+            val skippedBuild = context.getSharedPreferences("arka_settings", android.content.Context.MODE_PRIVATE).getInt("skipped_update_build", -1)
             if (update != null &&
                 update.buildNumber != skippedBuild &&
                 update.buildNumber != dismissedUpdateBuild
