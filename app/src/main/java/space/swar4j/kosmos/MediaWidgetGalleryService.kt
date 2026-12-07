@@ -1,6 +1,5 @@
 package space.swar4j.kosmos
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.net.Uri
@@ -51,16 +50,12 @@ class MediaWidgetGalleryService : RemoteViewsService() {
 
             val views = RemoteViews(context.packageName, R.layout.widget_media_gallery_item)
             views.setImageViewBitmap(R.id.widget_gallery_item_image, bitmap)
-            val openSettings = PendingIntent.getActivity(
-                context,
-                widgetId * 100 + position,
-                Intent(context, MediaWidgetManageActivity::class.java)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-                    .setData(Uri.parse("arka://photo-frame/$widgetId/$position")),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            // Use a direct PendingIntent per item rather than relying on a fill-in template.
-            views.setOnClickPendingIntent(R.id.widget_gallery_item_root, openSettings)
+            // StackView collection rows must use the parent's PendingIntent template.
+            val fillInIntent = Intent()
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                .setData(Uri.parse("arka://photo-frame/$widgetId/$position"))
+            views.setOnClickFillInIntent(R.id.widget_gallery_item_root, fillInIntent)
+            views.setOnClickFillInIntent(R.id.widget_gallery_item_image, fillInIntent)
             // Do not recycle bitmap here: RemoteViews is marshalled after this method returns.
             return views
         }
