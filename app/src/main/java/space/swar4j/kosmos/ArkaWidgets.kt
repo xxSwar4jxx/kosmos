@@ -182,7 +182,16 @@ class MediaWidgetProvider : AppWidgetProvider() {
                     val retriever = MediaMetadataRetriever()
                     try {
                         retriever.setDataSource(videoFile.absolutePath)
-                        retriever.getFrameAtTime(0)?.let { views.setImageViewBitmap(R.id.widget_media_image, it); it.recycle() }
+                        retriever.getFrameAtTime(0)?.let { frame ->
+                            val scale = minOf(1f, 480f / maxOf(frame.width, frame.height))
+                            val displayFrame = if (scale < 1f) Bitmap.createScaledBitmap(
+                                frame,
+                                (frame.width * scale).toInt().coerceAtLeast(1),
+                                (frame.height * scale).toInt().coerceAtLeast(1),
+                                true
+                            ).also { frame.recycle() } else frame
+                            views.setImageViewBitmap(R.id.widget_media_image, displayFrame)
+                        }
                     } finally { runCatching { retriever.release() } }
                 }
                 views.setRemoteAdapter(R.id.widget_media_stack, Intent(context, MediaWidgetGalleryService::class.java)
@@ -200,9 +209,28 @@ class MediaWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_media_image, View.VISIBLE)
                 views.setViewVisibility(R.id.widget_media_stack, View.GONE)
                 views.setViewVisibility(R.id.widget_media_placeholder, View.GONE)
-                BitmapFactory.decodeFile(legacyImage.absolutePath)?.let {
-                    views.setImageViewBitmap(R.id.widget_media_image, it)
-                    it.recycle()
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(legacyImage.absolutePath, bounds)
+                if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+                    val maxDimension = 480
+                    var sampleSize = 1
+                    while (maxOf(bounds.outWidth / sampleSize, bounds.outHeight / sampleSize) > maxDimension) {
+                        sampleSize *= 2
+                    }
+                    val decoded = BitmapFactory.decodeFile(
+                        legacyImage.absolutePath,
+                        BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                    )
+                    if (decoded != null) {
+                        val scale = minOf(1f, maxDimension.toFloat() / maxOf(decoded.width, decoded.height))
+                        val displayBitmap = if (scale < 1f) Bitmap.createScaledBitmap(
+                            decoded,
+                            (decoded.width * scale).toInt().coerceAtLeast(1),
+                            (decoded.height * scale).toInt().coerceAtLeast(1),
+                            true
+                        ).also { decoded.recycle() } else decoded
+                        views.setImageViewBitmap(R.id.widget_media_image, displayBitmap)
+                    }
                 }
             } else {
                 views.setViewVisibility(R.id.widget_media_image, View.GONE)
