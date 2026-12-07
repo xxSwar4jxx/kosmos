@@ -152,98 +152,73 @@ class MediaWidgetProvider : AppWidgetProvider() {
         fun update(context: Context, manager: AppWidgetManager, id: Int) {
             val prefs = context.getSharedPreferences("arka_media_widgets", Context.MODE_PRIVATE)
             val directory = File(context.filesDir, "widget_media")
-            val videoName = prefs.getString("video_$id", null)
-            val legacyName = prefs.getString("media_$id", null)
-            val videoFile = (videoName ?: legacyName)?.let { File(directory, it) }
-            val imageNames = prefs.getStringSet("images_$id", emptySet()).orEmpty()
-            val imageFiles = imageNames.map { File(directory, it) }.filter { it.isFile }.sortedBy { it.name }
-            val legacyImage = if (videoName == null && imageNames.isEmpty()) {
-                legacyName?.let { File(directory, it) }?.takeIf { it.isFile && !it.extension.equals("mp4", true) }
-            } else null
-
+            // New frames store exactly one selected file in media_$id. Older installs
+            // are migrated visually by falling back to their first saved image.
+            val selectedName = prefs.getString("video_$id", null)
+                ?: prefs.getString("media_$id", null)
+                ?: prefs.getStringSet("images_$id", emptySet()).orEmpty().sorted().firstOrNull()
+            val selectedFile = selectedName?.let { File(directory, it) }?.takeIf { it.isFile }
             val views = RemoteViews(context.packageName, R.layout.widget_media)
-            // Open the gallery manager directly from every visible widget surface.
-            // The placeholder must be clickable too, otherwise an empty frame cannot be configured.
+
             val settingsIntent = Intent(context, MediaWidgetManageActivity::class.java)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                 .setData(Uri.parse("arka://photo-frame/$id"))
-            val openSettings = PendingIntent.getActivity(context, id, settingsIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            // Make every surface open this widget's media manager, including the StackView container.
+            val openSettings = PendingIntent.getActivity(
+                context, id, settingsIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             views.setOnClickPendingIntent(R.id.widget_media_root, openSettings)
             views.setOnClickPendingIntent(R.id.widget_media_image, openSettings)
             views.setOnClickPendingIntent(R.id.widget_media_placeholder, openSettings)
-            // Collection children use the documented PendingIntent template + fill-in pattern.
-            views.setPendingIntentTemplate(R.id.widget_media_stack, openSettings)
 
-            if (videoFile?.isFile == true && videoFile.extension.equals("mp4", true)) {
-                views.setViewVisibility(R.id.widget_media_image, View.VISIBLE)
-                views.setViewVisibility(R.id.widget_media_stack, View.GONE)
-                views.setViewVisibility(R.id.widget_media_placeholder, View.GONE)
-                runCatching {
-                    val retriever = MediaMetadataRetriever()
-                    try {
-                        retriever.setDataSource(videoFile.absolutePath)
-                        retriever.getFrameAtTime(0)?.let { frame ->
-                            val scale = minOf(1f, 480f / maxOf(frame.width, frame.height))
-                            val displayFrame = if (scale < 1f) Bitmap.createScaledBitmap(
-                                frame,
-                                (frame.width * scale).toInt().coerceAtLeast(1),
-                                (frame.height * scale).toInt().coerceAtLeast(1),
-                                true
-                            ).also { frame.recycle() } else frame
-                            views.setImageViewBitmap(R.id.widget_media_image, displayFrame)
-                        }
-                    } finally { runCatching { retriever.release() } }
-                }
-                views.setRemoteAdapter(R.id.widget_media_stack, Intent(context, MediaWidgetGalleryService::class.java)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
-            } else if (imageFiles.isNotEmpty()) {
+            if (selectedFile == null) {
                 views.setViewVisibility(R.id.widget_media_image, View.GONE)
-                views.setViewVisibility(R.id.widget_media_stack, View.VISIBLE)
-                views.setViewVisibility(R.id.widget_media_placeholder, View.GONE)
-                val galleryIntent = Intent(context, MediaWidgetGalleryService::class.java)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-                    // Adapter intents are identified by their data URI; keep each widget isolated.
-                    .setData(Uri.parse("arka://photo-frame-gallery/$id"))
-                views.setRemoteAdapter(R.id.widget_media_stack, galleryIntent)
-            } else if (legacyImage != null) {
-                views.setViewVisibility(R.id.widget_media_image, View.VISIBLE)
-                views.setViewVisibility(R.id.widget_media_stack, View.GONE)
-                views.setViewVisibility(R.id.widget_media_placeholder, View.GONE)
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeFile(legacyImage.absolutePath, bounds)
-                if (bounds.outWidth > 0 && bounds.outHeight > 0) {
-                    val maxDimension = 480
-                    var sampleSize = 1
-                    while (maxOf(bounds.outWidth / sampleSize, bounds.outHeight / sampleSize) > maxDimension) {
-                        sampleSize *= 2
-                    }
-                    val decoded = BitmapFactory.decodeFile(
-                        legacyImage.absolutePath,
-                        BitmapFactory.Options().apply { inSampleSize = sampleSize }
-                    )
-                    if (decoded != null) {
-                        val scale = minOf(1f, maxDimension.toFloat() / maxOf(decoded.width, decoded.height))
-                        val displayBitmap = if (scale < 1f) Bitmap.createScaledBitmap(
-                            decoded,
-                            (decoded.width * scale).toInt().coerceAtLeast(1),
-                            (decoded.height * scale).toInt().coerceAtLeast(1),
-                            true
-                        ).also { decoded.recycle() } else decoded
-                        views.setImageViewBitmap(R.id.widget_media_image, displayBitmap)
-                    }
-                }
-            } else {
-                views.setViewVisibility(R.id.widget_media_image, View.GONE)
-                views.setViewVisibility(R.id.widget_media_stack, View.GONE)
                 views.setViewVisibility(R.id.widget_media_placeholder, View.VISIBLE)
+            } else {
+                views.setViewVisibility(R.id.widget_media_placeholder, View.GONE)
+                views.setViewVisibility(R.id.widget_media_image, View.VISIBLE)
+                if (selectedFile.extension.equals("mp4", true)) {
+                    runCatching {
+                        MediaMetadataRetriever().use { retriever ->
+                            retriever.setDataSource(selectedFile.absolutePath)
+                            retriever.getFrameAtTime(0)?.let { frame ->
+                                val scale = minOf(1f, 480f / maxOf(frame.width, frame.height))
+                                val display = if (scale < 1f) Bitmap.createScaledBitmap(
+                                    frame,
+                                    (frame.width * scale).toInt().coerceAtLeast(1),
+                                    (frame.height * scale).toInt().coerceAtLeast(1),
+                                    true
+                                ).also { frame.recycle() } else frame
+                                views.setImageViewBitmap(R.id.widget_media_image, display)
+                            }
+                        }
+                    }
+                } else {
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(selectedFile.absolutePath, bounds)
+                    if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+                        var sampleSize = 1
+                        while (maxOf(bounds.outWidth / sampleSize, bounds.outHeight / sampleSize) > 480) {
+                            sampleSize *= 2
+                        }
+                        val decoded = BitmapFactory.decodeFile(
+                            selectedFile.absolutePath,
+                            BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                        )
+                        if (decoded != null) {
+                            val scale = minOf(1f, 480f / maxOf(decoded.width, decoded.height))
+                            val display = if (scale < 1f) Bitmap.createScaledBitmap(
+                                decoded,
+                                (decoded.width * scale).toInt().coerceAtLeast(1),
+                                (decoded.height * scale).toInt().coerceAtLeast(1),
+                                true
+                            ).also { decoded.recycle() } else decoded
+                            views.setImageViewBitmap(R.id.widget_media_image, display)
+                        }
+                    }
+                }
             }
             manager.updateAppWidget(id, views)
-            // Refresh only after the new RemoteViews/adapter has been installed.
-            if (imageFiles.isNotEmpty()) {
-                manager.notifyAppWidgetViewDataChanged(id, R.id.widget_media_stack)
-            }
         }
 
         fun refresh(context: Context) {
