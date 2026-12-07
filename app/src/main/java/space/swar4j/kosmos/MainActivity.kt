@@ -18,6 +18,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
@@ -47,8 +48,10 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -98,7 +101,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
@@ -180,6 +185,7 @@ private fun KosmosScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var availableUpdate by remember { mutableStateOf<ArkaUpdate?>(null) }
     var updateDialogVisible by remember { mutableStateOf(false) }
+    var experimentalWarningVisible by remember { mutableStateOf(false) }
     var isCheckingUpdates by remember { mutableStateOf(false) }
     var isDownloadingUpdate by remember { mutableStateOf(false) }
     var dismissedUpdateBuild by remember { mutableIntStateOf(-1) }
@@ -1278,42 +1284,134 @@ private fun KosmosScreen(
         }
     }
 
+    fun startUpdateDownload(update: ArkaUpdate) {
+        scope.launch {
+            isDownloadingUpdate = true
+            try {
+                ArkaUpdateManager.downloadAndInstall(context, update)
+            } catch (error: Exception) {
+                snackbarHostState.showSnackbar(error.message ?: "Couldn't download update")
+            } finally {
+                isDownloadingUpdate = false
+            }
+        }
+    }
+
     if (updateDialogVisible && availableUpdate != null) {
         val update = availableUpdate!!
-        AlertDialog(
-            onDismissRequest = { updateDialogVisible = false },
-            title = { Text("Arka update available") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(update.displayVersion)
-                    Text(if (update.isPrerelease) "TEST BUILD • May contain unfinished features or bugs" else "STABLE RELEASE")
-                    if (update.releaseNotes.isNotBlank()) Text(update.releaseNotes, style = MaterialTheme.typography.bodySmall)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    updateDialogVisible = false
-                    scope.launch {
-                        isDownloadingUpdate = true
-                        try { ArkaUpdateManager.downloadAndInstall(context, update) }
-                        catch (error: Exception) { snackbarHostState.showSnackbar(error.message ?: "Couldn't download update") }
-                        finally { isDownloadingUpdate = false }
-                    }
-                }, enabled = !isDownloadingUpdate) { Text("Update app") }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = {
+        ArkaLiquidGlassDialog(onDismissRequest = { updateDialogVisible = false }) {
+            Text(
+                "Update Available",
+                fontSize = 21.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF123E50)
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "A new version of Arka is available. Would you like to update now?",
+                fontSize = 14.sp,
+                color = Color(0xFF245365)
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                update.displayVersion + if (update.isPrerelease) " • EXPERIMENTAL" else " • STABLE",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (update.isPrerelease) Color(0xFF9A4B18) else Color(0xFF176B58)
+            )
+            if (update.releaseNotes.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    update.releaseNotes,
+                    fontSize = 12.sp,
+                    color = Color(0xFF245365),
+                    maxLines = 5
+                )
+            }
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = {
+                        updateDialogVisible = false
+                        if (update.isPrerelease) experimentalWarningVisible = true
+                        else startUpdateDownload(update)
+                    },
+                    enabled = !isDownloadingUpdate,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF078DF2),
+                        contentColor = Color.White
+                    ),
+                    contentPadding = PaddingValues(vertical = 11.dp)
+                ) { Text(if (isDownloadingUpdate) "Downloading…" else "Update") }
+                Button(
+                    onClick = {
                         dismissedUpdateBuild = update.buildNumber
                         updateDialogVisible = false
-                    }) { Text("Not now") }
-                    TextButton(onClick = {
-                        settings.edit { putInt("skipped_update_build", update.buildNumber) }
-                        updateDialogVisible = false
-                    }) { Text("Skip version") }
-                }
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White.copy(alpha = 0.42f),
+                        contentColor = Color(0xFF16495B)
+                    ),
+                    contentPadding = PaddingValues(vertical = 11.dp)
+                ) { Text("Later") }
             }
-        )
+            TextButton(
+                onClick = {
+                    settings.edit { putInt("skipped_update_build", update.buildNumber) }
+                    updateDialogVisible = false
+                },
+                modifier = Modifier.align(Alignment.End)
+            ) { Text("Skip version", color = Color(0xFF245365)) }
+        }
+    }
+
+    if (experimentalWarningVisible && availableUpdate?.isPrerelease == true) {
+        val update = availableUpdate!!
+        ArkaLiquidGlassDialog(onDismissRequest = { experimentalWarningVisible = false }) {
+            Text(
+                "⚠",
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                fontSize = 48.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFFD51F32)
+            )
+            Text(
+                "Warning!",
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF123E50)
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "The update you're about to download is experimental and may break some app functions or cause unexpected issues.",
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                fontSize = 14.sp,
+                color = Color(0xFF245365)
+            )
+            Spacer(Modifier.height(20.dp))
+            Button(
+                onClick = {
+                    experimentalWarningVisible = false
+                    startUpdateDownload(update)
+                },
+                enabled = !isDownloadingUpdate,
+                modifier = Modifier.fillMaxWidth(0.72f).align(Alignment.CenterHorizontally),
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF078DF2),
+                    contentColor = Color.White
+                ),
+                contentPadding = PaddingValues(vertical = 12.dp)
+            ) { Text("Continue") }
+        }
     }
 
     if (showApplyDialog && selectedWallpaper != null) {
@@ -1751,3 +1849,65 @@ private fun SettingsDropdown(
         }
     }
 }
+
+@Composable
+private fun ArkaLiquidGlassDialog(
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.22f))
+                .clickable(onClick = onDismissRequest),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth(0.86f)
+                    .clickable(onClick = {}),
+                shape = RoundedCornerShape(30.dp),
+                color = Color(0xFFB8E6E7).copy(alpha = 0.88f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.48f)),
+                shadowElevation = 20.dp
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.38f)
+                        ) {
+                            TextButton(
+                                onClick = onDismissRequest,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
+                            ) {
+                                Text(
+                                    "×",
+                                    fontSize = 21.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFF16495B)
+                                )
+                            }
+                        }
+                    }
+                    content()
+                }
+            }
+        }
+    }
+}
+
