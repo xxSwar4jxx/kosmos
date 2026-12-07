@@ -515,8 +515,19 @@ private fun KosmosScreen(
                         contentScale = ContentScale.Crop
                     )
                     IconButton(
+                        onClick = { tab = "Settings"; settingsSection = "General" },
+                        modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp).size(56.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Settings,
+                            contentDescription = "Settings",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                    IconButton(
                         onClick = { showSearchScreen = true; tab = "Search" },
-                        modifier = Modifier.padding(end = 8.dp).size(56.dp)
+                        modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(56.dp)
                     ) {
                         Icon(
                             Icons.Outlined.Search,
@@ -539,9 +550,6 @@ private fun KosmosScreen(
                         listOf("Home", "Library", "Discover", "Presets").forEach { destination ->
                             FilterChip(selected = tab == destination, onClick = { tab = destination }, label = { Text(destination) })
                         }
-                    }
-                    IconButton(onClick = { tab = "Settings"; settingsSection = "General" }) {
-                        Icon(Icons.Outlined.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }
