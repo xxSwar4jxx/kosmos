@@ -179,7 +179,8 @@ class MediaWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_media_image, View.VISIBLE)
                 if (selectedFile.extension.equals("mp4", true)) {
                     runCatching {
-                        MediaMetadataRetriever().use { retriever ->
+                        val retriever = MediaMetadataRetriever()
+                        try {
                             retriever.setDataSource(selectedFile.absolutePath)
                             retriever.getFrameAtTime(0)?.let { frame ->
                                 val scale = minOf(1f, 480f / maxOf(frame.width, frame.height))
@@ -191,6 +192,8 @@ class MediaWidgetProvider : AppWidgetProvider() {
                                 ).also { frame.recycle() } else frame
                                 views.setImageViewBitmap(R.id.widget_media_image, display)
                             }
+                        } finally {
+                            runCatching { retriever.release() }
                         }
                     }
                 } else {
@@ -510,7 +513,6 @@ class MediaWidgetPlaybackService : Service() {
                     val views = RemoteViews(packageName, R.layout.widget_media)
                     views.setImageViewBitmap(R.id.widget_media_image, output)
                     views.setViewVisibility(R.id.widget_media_image, View.VISIBLE)
-                    views.setViewVisibility(R.id.widget_media_stack, View.GONE)
                     views.setViewVisibility(R.id.widget_media_placeholder, View.GONE)
                     val actions = PendingIntent.getActivity(this@MediaWidgetPlaybackService, id,
                         Intent(this@MediaWidgetPlaybackService, MediaWidgetManageActivity::class.java)
