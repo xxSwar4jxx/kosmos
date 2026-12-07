@@ -179,6 +179,7 @@ private fun KosmosScreen(
     var updateDialogVisible by remember { mutableStateOf(false) }
     var isCheckingUpdates by remember { mutableStateOf(false) }
     var isDownloadingUpdate by remember { mutableStateOf(false) }
+    var dismissedUpdateBuild by remember { mutableIntStateOf(-1) }
     var hasInternet by remember { mutableStateOf(false) }
     val connectivityManager = remember {
         context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -219,7 +220,9 @@ private fun KosmosScreen(
         }
     }
 
-    LaunchedEffect(Unit) { checkForArkaUpdates(showResult = false) }
+    LaunchedEffect(hasInternet) {
+        if (hasInternet && availableUpdate == null) checkForArkaUpdates(showResult = false)
+    }
 
     LaunchedEffect(Unit) {
         val preferences = context.getSharedPreferences(LiveWallpaperLauncher.PREFERENCES, android.content.Context.MODE_PRIVATE)
@@ -498,9 +501,8 @@ private fun KosmosScreen(
             }
             Spacer(Modifier.height(12.dp))
 
-            val dismissedBuild = settings.getInt("dismissed_update_build", -1)
             val skippedBuild = settings.getInt("skipped_update_build", -1)
-            if (availableUpdate != null && availableUpdate!!.buildNumber != dismissedBuild && availableUpdate!!.buildNumber != skippedBuild) {
+            if (availableUpdate != null && availableUpdate!!.buildNumber != dismissedUpdateBuild && availableUpdate!!.buildNumber != skippedBuild) {
                 val update = availableUpdate!!
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
@@ -529,7 +531,7 @@ private fun KosmosScreen(
                                 else Text("Update app")
                             }
                             TextButton(onClick = {
-                                settings.edit { putInt("dismissed_update_build", update.buildNumber) }
+                                dismissedUpdateBuild = update.buildNumber
                             }) { Text("Not now") }
                             TextButton(onClick = {
                                 settings.edit { putInt("skipped_update_build", update.buildNumber) }
