@@ -4,6 +4,7 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.*
 import java.io.File
 
@@ -12,6 +13,8 @@ class MediaWidgetManageActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("arka_media_widgets", MODE_PRIVATE) }
     private val dir by lazy { File(filesDir, "widget_media").apply { mkdirs() } }
     private lateinit var summary: TextView
+    private lateinit var fpsPicker: Spinner
+    private val fpsOptions = listOf(8, 12, 16, 30)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,7 +32,7 @@ class MediaWidgetManageActivity : Activity() {
             textSize = 24f
         })
         root.addView(TextView(this).apply {
-            text = "One frame shows one image or one looping video. It fills the entire frame."
+            text = "Choose one photo or video for this frame. Videos loop at your selected frame rate."
             textSize = 14f
             setPadding(0, 12, 0, 16)
         })
@@ -39,16 +42,42 @@ class MediaWidgetManageActivity : Activity() {
         }
         root.addView(summary)
 
+        root.addView(TextView(this).apply {
+            text = "VIDEO FRAME RATE"
+            textSize = 12f
+            setPadding(0, 20, 0, 6)
+        })
+        fpsPicker = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@MediaWidgetManageActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                fpsOptions.map { "$it FPS" }
+            )
+            val savedFps = prefs.getInt("fps_$widgetId", 12)
+            setSelection(fpsOptions.indexOf(savedFps).takeIf { it >= 0 } ?: 1)
+        }
+        root.addView(fpsPicker)
+        root.addView(TextView(this).apply {
+            text = "Higher frame rates may use more battery and launcher resources."
+            textSize = 12f
+            alpha = 0.7f
+            setPadding(0, 4, 0, 12)
+        })
+
         fun button(label: String, action: () -> Unit) {
             root.addView(Button(this).apply {
                 text = label
                 setOnClickListener { action() }
             }, LinearLayout.LayoutParams(-1, -2))
         }
-        button("Choose one image") { pick(video = false) }
-        button("Choose one video") { pick(video = true) }
+        button("Choose photo") { pick(video = false) }
+        button("Choose video") { pick(video = true) }
+        button("Save frame rate") { saveFrameRate() }
         button("Remove media") { removeMedia() }
-        button("Done") { finish() }
+        button("Done") {
+            saveFrameRate(showToast = false)
+            finish()
+        }
 
         setContentView(ScrollView(this).apply { addView(root) })
         refresh()
@@ -66,8 +95,24 @@ class MediaWidgetManageActivity : Activity() {
         summary.text = if (name == null) {
             "No media selected"
         } else {
-            val type = if (name.substringAfterLast('.', "").equals("mp4", true)) "Video" else "Image"
+            val type = if (name.substringAfterLast('.', "").equals("mp4", true)) "Video" else "Photo"
             "Selected $type:\n${name.substringBeforeLast('.')}"
+        }
+    }
+
+    private fun saveFrameRate(showToast: Boolean = true) {
+        val fps = fpsOptions[fpsPicker.selectedItemPosition.coerceIn(0, fpsOptions.lastIndex)]
+        prefs.edit().putInt("fps_$widgetId", fps).apply()
+
+        val selected = selectedFileName()
+        if (selected?.endsWith(".mp4", true) == true) {
+            androidx.core.content.ContextCompat.startForegroundService(
+                this,
+                Intent(this, MediaWidgetPlaybackService::class.java)
+            )
+        }
+        if (showToast) {
+            Toast.makeText(this, "Video frame rate set to $fps FPS", Toast.LENGTH_SHORT).show()
         }
     }
 
