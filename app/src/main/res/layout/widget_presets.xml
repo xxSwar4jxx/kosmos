@@ -5,15 +5,17 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:padding="12dp"
-    android:background="#15171C">
+    android:background="@drawable/widget_presets_panel">
     <TextView
         android:id="@+id/widget_preset_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="ARKA PRESETS"
-        android:textColor="#FFE9C7"
+        android:textColor="#F0F8F3"
         android:textStyle="bold"
-        android:textSize="13sp"
+        android:textSize="15sp"
+        android:paddingStart="4dp"
+        android:paddingTop="2dp"
         android:paddingBottom="8dp" />
     <TextView
         android:id="@+id/widget_preset_empty"
@@ -21,7 +23,7 @@
         android:layout_height="match_parent"
         android:gravity="center"
         android:text="No presets saved yet"
-        android:textColor="#FFE9C7"
+        android:textColor="#F0F8F3"
         android:textSize="13sp"
         android:visibility="gone" />
     <GridLayout
@@ -30,110 +32,246 @@
         android:layout_weight="1"
         android:columnCount="2"
         android:rowCount="4"
-        android:useDefaultMargins="true">
-        <TextView
+        android:useDefaultMargins="false">
+        <FrameLayout
             android:id="@+id/widget_preset_1"
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_columnWeight="1"
             android:layout_rowWeight="1"
-            android:gravity="center"
-            android:background="#24262D"
-            android:textColor="#FFE9C7"
-            android:textSize="13sp"
-            android:padding="6dp"
+            android:layout_margin="5dp"
+            android:background="@drawable/widget_preset_glass"
+            android:clipToOutline="true"
             android:clickable="true"
-            android:focusable="true" />
-        <TextView
+            android:focusable="true">
+            <ImageView
+                android:id="@+id/widget_preset_image_1"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:contentDescription="Preset wallpaper preview" />
+            <TextView
+                android:id="@+id/widget_preset_label_1"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="8dp"
+                android:background="@drawable/widget_preset_glass"
+                android:textColor="#F0F8F3"
+                android:textStyle="bold"
+                android:textSize="15sp"
+                android:maxLines="2"
+                android:ellipsize="end" />
+        </FrameLayout>
+        <FrameLayout
             android:id="@+id/widget_preset_2"
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_columnWeight="1"
             android:layout_rowWeight="1"
-            android:gravity="center"
-            android:background="#24262D"
-            android:textColor="#FFE9C7"
-            android:textSize="13sp"
-            android:padding="6dp"
+            android:layout_margin="5dp"
+            android:background="@drawable/widget_preset_glass"
+            android:clipToOutline="true"
             android:clickable="true"
-            android:focusable="true" />
-        <TextView
+            android:focusable="true">
+            <ImageView
+                android:id="@+id/widget_preset_image_2"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:contentDescription="Preset wallpaper preview" />
+            <TextView
+                android:id="@+id/widget_preset_label_2"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="8dp"
+                android:background="@drawable/widget_preset_glass"
+                android:textColor="#F0F8F3"
+                android:textStyle="bold"
+                android:textSize="15sp"
+                android:maxLines="2"
+                android:ellipsize="end" />
+        </FrameLayout>
+        <FrameLayout
             android:id="@+id/widget_preset_3"
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_columnWeight="1"
             android:layout_rowWeight="1"
-            android:gravity="center"
-            android:background="#24262D"
-            android:textColor="#FFE9C7"
-            android:textSize="13sp"
-            android:padding="6dp"
+            android:layout_margin="5dp"
+            android:background="@drawable/widget_preset_glass"
+            android:clipToOutline="true"
             android:clickable="true"
-            android:focusable="true" />
-        <TextView
+            android:focusable="true">
+            <ImageView
+                android:id="@+id/widget_preset_image_3"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:contentDescription="Preset wallpaper preview" />
+            <TextView
+                android:id="@+id/widget_preset_label_3"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="8dp"
+                android:background="@drawable/widget_preset_glass"
+                android:textColor="#F0F8F3"
+                android:textStyle="bold"
+                android:textSize="15sp"
+                android:maxLines="2"
+                android:ellipsize="end" />
+        </FrameLayout>
+        <FrameLayout
             android:id="@+id/widget_preset_4"
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_columnWeight="1"
             android:layout_rowWeight="1"
-            android:gravity="center"
-            android:background="#24262D"
-            android:textColor="#FFE9C7"
-            android:textSize="13sp"
-            android:padding="6dp"
+            android:layout_margin="5dp"
+            android:background="@drawable/widget_preset_glass"
+            android:clipToOutline="true"
             android:clickable="true"
-            android:focusable="true" />
-        <TextView
+            android:focusable="true">
+            <ImageView
+                android:id="@+id/widget_preset_image_4"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:contentDescription="Preset wallpaper preview" />
+            <TextView
+                android:id="@+id/widget_preset_label_4"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="8dp"
+                android:background="@drawable/widget_preset_glass"
+                android:textColor="#F0F8F3"
+                android:textStyle="bold"
+                android:textSize="15sp"
+                android:maxLines="2"
+                android:ellipsize="end" />
+        </FrameLayout>
+        <FrameLayout
             android:id="@+id/widget_preset_5"
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_columnWeight="1"
             android:layout_rowWeight="1"
-            android:gravity="center"
-            android:background="#24262D"
-            android:textColor="#FFE9C7"
-            android:textSize="13sp"
-            android:padding="6dp"
+            android:layout_margin="5dp"
+            android:background="@drawable/widget_preset_glass"
+            android:clipToOutline="true"
             android:clickable="true"
-            android:focusable="true" />
-        <TextView
+            android:focusable="true">
+            <ImageView
+                android:id="@+id/widget_preset_image_5"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:contentDescription="Preset wallpaper preview" />
+            <TextView
+                android:id="@+id/widget_preset_label_5"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="8dp"
+                android:background="@drawable/widget_preset_glass"
+                android:textColor="#F0F8F3"
+                android:textStyle="bold"
+                android:textSize="15sp"
+                android:maxLines="2"
+                android:ellipsize="end" />
+        </FrameLayout>
+        <FrameLayout
             android:id="@+id/widget_preset_6"
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_columnWeight="1"
             android:layout_rowWeight="1"
-            android:gravity="center"
-            android:background="#24262D"
-            android:textColor="#FFE9C7"
-            android:textSize="13sp"
-            android:padding="6dp"
+            android:layout_margin="5dp"
+            android:background="@drawable/widget_preset_glass"
+            android:clipToOutline="true"
             android:clickable="true"
-            android:focusable="true" />
-        <TextView
+            android:focusable="true">
+            <ImageView
+                android:id="@+id/widget_preset_image_6"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:contentDescription="Preset wallpaper preview" />
+            <TextView
+                android:id="@+id/widget_preset_label_6"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="8dp"
+                android:background="@drawable/widget_preset_glass"
+                android:textColor="#F0F8F3"
+                android:textStyle="bold"
+                android:textSize="15sp"
+                android:maxLines="2"
+                android:ellipsize="end" />
+        </FrameLayout>
+        <FrameLayout
             android:id="@+id/widget_preset_7"
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_columnWeight="1"
             android:layout_rowWeight="1"
-            android:gravity="center"
-            android:background="#24262D"
-            android:textColor="#FFE9C7"
-            android:textSize="13sp"
-            android:padding="6dp"
+            android:layout_margin="5dp"
+            android:background="@drawable/widget_preset_glass"
+            android:clipToOutline="true"
             android:clickable="true"
-            android:focusable="true" />
-        <TextView
+            android:focusable="true">
+            <ImageView
+                android:id="@+id/widget_preset_image_7"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:contentDescription="Preset wallpaper preview" />
+            <TextView
+                android:id="@+id/widget_preset_label_7"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="8dp"
+                android:background="@drawable/widget_preset_glass"
+                android:textColor="#F0F8F3"
+                android:textStyle="bold"
+                android:textSize="15sp"
+                android:maxLines="2"
+                android:ellipsize="end" />
+        </FrameLayout>
+        <FrameLayout
             android:id="@+id/widget_preset_8"
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_columnWeight="1"
             android:layout_rowWeight="1"
-            android:gravity="center"
-            android:background="#24262D"
-            android:textColor="#FFE9C7"
-            android:textSize="13sp"
-            android:padding="6dp"
+            android:layout_margin="5dp"
+            android:background="@drawable/widget_preset_glass"
+            android:clipToOutline="true"
             android:clickable="true"
-            android:focusable="true" />
+            android:focusable="true">
+            <ImageView
+                android:id="@+id/widget_preset_image_8"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:contentDescription="Preset wallpaper preview" />
+            <TextView
+                android:id="@+id/widget_preset_label_8"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="8dp"
+                android:background="@drawable/widget_preset_glass"
+                android:textColor="#F0F8F3"
+                android:textStyle="bold"
+                android:textSize="15sp"
+                android:maxLines="2"
+                android:ellipsize="end" />
+        </FrameLayout>
     </GridLayout>
 </LinearLayout>
