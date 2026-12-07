@@ -133,6 +133,10 @@ class PresetsWidgetProvider : AppWidgetProvider() {
                 if (presets.isEmpty()) View.VISIBLE else View.GONE
             )
             manager.updateAppWidget(id, views)
+            // Refresh only after the new RemoteViews/adapter has been installed.
+            if (imageFiles.isNotEmpty()) {
+                manager.notifyAppWidgetViewDataChanged(id, R.id.widget_media_stack)
+            }
         }
 
         fun refresh(context: Context) {
@@ -166,11 +170,13 @@ class MediaWidgetProvider : AppWidgetProvider() {
             // The placeholder must be clickable too, otherwise an empty frame cannot be configured.
             val settingsIntent = Intent(context, MediaWidgetManageActivity::class.java)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                .setData(Uri.parse("arka://photo-frame/$id"))
             val openSettings = PendingIntent.getActivity(context, id, settingsIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            // Make every surface open this widget's media manager, including the StackView container.
+            views.setOnClickPendingIntent(R.id.widget_media_root, openSettings)
             views.setOnClickPendingIntent(R.id.widget_media_image, openSettings)
             views.setOnClickPendingIntent(R.id.widget_media_placeholder, openSettings)
-            views.setPendingIntentTemplate(R.id.widget_media_stack, openSettings)
 
             if (videoFile?.isFile == true && videoFile.extension.equals("mp4", true)) {
                 views.setViewVisibility(R.id.widget_media_image, View.VISIBLE)
@@ -189,9 +195,11 @@ class MediaWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_media_image, View.GONE)
                 views.setViewVisibility(R.id.widget_media_stack, View.VISIBLE)
                 views.setViewVisibility(R.id.widget_media_placeholder, View.GONE)
-                views.setRemoteAdapter(R.id.widget_media_stack, Intent(context, MediaWidgetGalleryService::class.java)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
-                manager.notifyAppWidgetViewDataChanged(id, R.id.widget_media_stack)
+                val galleryIntent = Intent(context, MediaWidgetGalleryService::class.java)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                    // Adapter intents are identified by their data URI; keep each widget isolated.
+                    .setData(Uri.parse("arka://photo-frame-gallery/$id"))
+                views.setRemoteAdapter(R.id.widget_media_stack, galleryIntent)
             } else if (legacyImage != null) {
                 views.setViewVisibility(R.id.widget_media_image, View.VISIBLE)
                 views.setViewVisibility(R.id.widget_media_stack, View.GONE)
