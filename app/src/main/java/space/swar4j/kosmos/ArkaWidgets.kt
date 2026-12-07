@@ -162,12 +162,15 @@ class MediaWidgetProvider : AppWidgetProvider() {
             } else null
 
             val views = RemoteViews(context.packageName, R.layout.widget_media)
-            val actions = Intent(context, MediaWidgetActionsActivity::class.java)
+            // Open the gallery manager directly from every visible widget surface.
+            // The placeholder must be clickable too, otherwise an empty frame cannot be configured.
+            val settingsIntent = Intent(context, MediaWidgetManageActivity::class.java)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-            val openActions = PendingIntent.getActivity(context, id, actions,
+            val openSettings = PendingIntent.getActivity(context, id, settingsIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            views.setOnClickPendingIntent(R.id.widget_media_image, openActions)
-            views.setPendingIntentTemplate(R.id.widget_media_stack, openActions)
+            views.setOnClickPendingIntent(R.id.widget_media_image, openSettings)
+            views.setOnClickPendingIntent(R.id.widget_media_placeholder, openSettings)
+            views.setPendingIntentTemplate(R.id.widget_media_stack, openSettings)
 
             if (videoFile?.isFile == true && videoFile.extension.equals("mp4", true)) {
                 views.setViewVisibility(R.id.widget_media_image, View.VISIBLE)
@@ -497,10 +500,11 @@ class MediaWidgetPlaybackService : Service() {
                     views.setViewVisibility(R.id.widget_media_stack, View.GONE)
                     views.setViewVisibility(R.id.widget_media_placeholder, View.GONE)
                     val actions = PendingIntent.getActivity(this@MediaWidgetPlaybackService, id,
-                        Intent(this@MediaWidgetPlaybackService, MediaWidgetActionsActivity::class.java)
+                        Intent(this@MediaWidgetPlaybackService, MediaWidgetManageActivity::class.java)
                             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                    views.setOnClickPendingIntent(R.id.widget_media_root, actions)
+                    views.setOnClickPendingIntent(R.id.widget_media_image, actions)
+                    views.setOnClickPendingIntent(R.id.widget_media_placeholder, actions)
                     manager.updateAppWidget(id, views)
                     if (output !== bitmap) output.recycle()
                     bitmap.recycle()
