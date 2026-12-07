@@ -141,9 +141,12 @@ class PresetsWidgetProvider : AppWidgetProvider() {
         private fun createPresetBlurredPreview(file: File): Bitmap? {
             val source = runCatching {
                 if (file.extension.lowercase() in setOf("mp4", "gif")) {
-                    MediaMetadataRetriever().use { retriever ->
+                    val retriever = MediaMetadataRetriever()
+                    try {
                         retriever.setDataSource(file.absolutePath)
                         retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    } finally {
+                        retriever.release()
                     }
                 } else {
                     val options = BitmapFactory.Options().apply { inSampleSize = 8 }
