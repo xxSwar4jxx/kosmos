@@ -3,20 +3,16 @@
     android:id="@+id/widget_media_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#101010">
+    android:background="@android:color/transparent">
 
     <ImageView
         android:id="@+id/widget_media_image"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="@android:color/transparent"
         android:scaleType="centerCrop"
-        android:visibility="gone" />
-
-    <StackView
-        android:id="@+id/widget_media_stack"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:loopViews="true"
+        android:adjustViewBounds="false"
+        android:contentDescription="Photo frame media"
         android:visibility="gone" />
 
     <LinearLayout
@@ -36,7 +32,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="Set a photo or a video to be displayed here"
+            android:text="Set one photo or video to display here"
             android:textColor="#FFE9C7"
             android:textSize="13sp"
             android:gravity="center" />
