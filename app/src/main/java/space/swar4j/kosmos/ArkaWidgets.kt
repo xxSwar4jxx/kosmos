@@ -173,6 +173,8 @@ class MediaWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_media_root, openSettings)
             views.setOnClickPendingIntent(R.id.widget_media_image, openSettings)
             views.setOnClickPendingIntent(R.id.widget_media_placeholder, openSettings)
+            // Collection children use the documented PendingIntent template + fill-in pattern.
+            views.setPendingIntentTemplate(R.id.widget_media_stack, openSettings)
 
             if (videoFile?.isFile == true && videoFile.extension.equals("mp4", true)) {
                 views.setViewVisibility(R.id.widget_media_image, View.VISIBLE)
