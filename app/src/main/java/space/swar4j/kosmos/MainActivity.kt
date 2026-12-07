@@ -114,6 +114,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import kotlin.math.PI
 import kotlin.math.sin
+import androidx.compose.material3.OutlinedButton
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -174,6 +175,10 @@ private fun KosmosScreen(
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    var availableUpdate by remember { mutableStateOf<ArkaUpdate?>(null) }
+    var updateDialogVisible by remember { mutableStateOf(false) }
+    var isCheckingUpdates by remember { mutableStateOf(false) }
+    var isDownloadingUpdate by remember { mutableStateOf(false) }
     var hasInternet by remember { mutableStateOf(false) }
     val connectivityManager = remember {
         context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -196,6 +201,25 @@ private fun KosmosScreen(
         connectivityManager.registerDefaultNetworkCallback(callback)
         onDispose { runCatching { connectivityManager.unregisterNetworkCallback(callback) } }
     }
+
+    suspend fun checkForArkaUpdates(showResult: Boolean) {
+        if (isCheckingUpdates) return
+        isCheckingUpdates = true
+        try {
+            val update = withContext(Dispatchers.IO) { ArkaUpdateManager.checkForUpdates(context) }
+            availableUpdate = update
+            if (showResult) snackbarHostState.showSnackbar(
+                if (update == null) "You're running the latest version of Arka"
+                else update.displayVersion + " is available"
+            )
+        } catch (error: Exception) {
+            if (showResult) snackbarHostState.showSnackbar(error.message ?: "Couldn't check for updates")
+        } finally {
+            isCheckingUpdates = false
+        }
+    }
+
+    LaunchedEffect(Unit) { checkForArkaUpdates(showResult = false) }
 
     LaunchedEffect(Unit) {
         val preferences = context.getSharedPreferences(LiveWallpaperLauncher.PREFERENCES, android.content.Context.MODE_PRIVATE)
@@ -474,6 +498,47 @@ private fun KosmosScreen(
             }
             Spacer(Modifier.height(12.dp))
 
+            val dismissedBuild = settings.getInt("dismissed_update_build", -1)
+            val skippedBuild = settings.getInt("skipped_update_build", -1)
+            if (availableUpdate != null && availableUpdate!!.buildNumber != dismissedBuild && availableUpdate!!.buildNumber != skippedBuild) {
+                val update = availableUpdate!!
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Arka update available", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(update.displayVersion + " • " + if (update.isPrerelease) "TEST BUILD" else "STABLE RELEASE",
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            TextButton(onClick = { updateDialogVisible = true }) { Text("Details") }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Button(onClick = {
+                                scope.launch {
+                                    isDownloadingUpdate = true
+                                    try { ArkaUpdateManager.downloadAndInstall(context, update) }
+                                    catch (error: Exception) { snackbarHostState.showSnackbar(error.message ?: "Couldn't download update") }
+                                    finally { isDownloadingUpdate = false }
+                                }
+                            }, enabled = !isDownloadingUpdate) {
+                                if (isDownloadingUpdate) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                                else Text("Update app")
+                            }
+                            TextButton(onClick = {
+                                settings.edit { putInt("dismissed_update_build", update.buildNumber) }
+                            }) { Text("Not now") }
+                            TextButton(onClick = {
+                                settings.edit { putInt("skipped_update_build", update.buildNumber) }
+                            }) { Text("Skip version") }
+                        }
+                    }
+                }
+            }
+
             if (tab == "Settings") {
                 Column(Modifier.weight(1f).fillMaxWidth()) {
                     Text("Settings", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
@@ -567,6 +632,16 @@ private fun KosmosScreen(
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
                             item {
                                 SettingsGroup(title = "Arka") {
+                                    Text("Version " + BuildConfig.VERSION_NAME + " (build " + BuildConfig.VERSION_CODE + ")",
+                                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedButton(onClick = { scope.launch { checkForArkaUpdates(showResult = true) } }, enabled = !isCheckingUpdates) {
+                                            if (isCheckingUpdates) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                                            else Text("Check for updates")
+                                        }
+                                        availableUpdate?.let { Text(if (it.isPrerelease) "Test build available" else "Stable update available",
+                                            style = MaterialTheme.typography.labelSmall) }
+                                    }
                                     Text("Arka is a wallpaper engine developed by ZeroTech, built to discover, organize, and apply static and live wallpapers.", style = MaterialTheme.typography.bodyMedium)
                                     Spacer(Modifier.height(8.dp))
                                     Text("Choose wallpapers from your gallery, explore online artwork, save favorites, and manage your own presets.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1199,6 +1274,41 @@ private fun KosmosScreen(
                 }
             }
         }
+    }
+
+    if (updateDialogVisible && availableUpdate != null) {
+        val update = availableUpdate!!
+        AlertDialog(
+            onDismissRequest = { updateDialogVisible = false },
+            title = { Text("Arka update available") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(update.displayVersion)
+                    Text(if (update.isPrerelease) "TEST BUILD • May contain unfinished features or bugs" else "STABLE RELEASE")
+                    if (update.releaseNotes.isNotBlank()) Text(update.releaseNotes, style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    updateDialogVisible = false
+                    scope.launch {
+                        isDownloadingUpdate = true
+                        try { ArkaUpdateManager.downloadAndInstall(context, update) }
+                        catch (error: Exception) { snackbarHostState.showSnackbar(error.message ?: "Couldn't download update") }
+                        finally { isDownloadingUpdate = false }
+                    }
+                }, enabled = !isDownloadingUpdate) { Text("Update app") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { updateDialogVisible = false }) { Text("Not now") }
+                    TextButton(onClick = {
+                        settings.edit { putInt("skipped_update_build", update.buildNumber) }
+                        updateDialogVisible = false
+                    }) { Text("Skip version") }
+                }
+            }
+        )
     }
 
     if (showApplyDialog && selectedWallpaper != null) {
