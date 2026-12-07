@@ -10,6 +10,9 @@ import android.net.NetworkCapabilities
 import androidx.compose.runtime.DisposableEffect
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -180,7 +183,9 @@ private fun KosmosScreen(
     var isCheckingUpdates by remember { mutableStateOf(false) }
     var isDownloadingUpdate by remember { mutableStateOf(false) }
     var dismissedUpdateBuild by remember { mutableIntStateOf(-1) }
+    var lastSuccessfulUpdateCheckAt by remember { mutableStateOf(0L) }
     var hasInternet by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
     val connectivityManager = remember {
         context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     }
@@ -203,25 +208,60 @@ private fun KosmosScreen(
         onDispose { runCatching { connectivityManager.unregisterNetworkCallback(callback) } }
     }
 
-    suspend fun checkForArkaUpdates(showResult: Boolean) {
-        if (isCheckingUpdates) return
+    suspend fun checkForArkaUpdates(showResult: Boolean): Boolean {
+        if (isCheckingUpdates) return false
         isCheckingUpdates = true
         try {
             val update = withContext(Dispatchers.IO) { ArkaUpdateManager.checkForUpdates(context) }
             availableUpdate = update
+            lastSuccessfulUpdateCheckAt = System.currentTimeMillis()
+            val skippedBuild = settings.getInt("skipped_update_build", -1)
+            if (update != null &&
+                update.buildNumber != skippedBuild &&
+                update.buildNumber != dismissedUpdateBuild
+            ) {
+                updateDialogVisible = true
+            }
             if (showResult) snackbarHostState.showSnackbar(
                 if (update == null) "You're running the latest version of Arka"
                 else update.displayVersion + " is available"
             )
+            return true
         } catch (error: Exception) {
             if (showResult) snackbarHostState.showSnackbar(error.message ?: "Couldn't check for updates")
+            return false
         } finally {
             isCheckingUpdates = false
         }
     }
 
+    suspend fun checkForArkaUpdatesIfDue() {
+        val cooldownMillis = 15 * 60 * 1000L
+        if (!hasInternet || isCheckingUpdates ||
+            System.currentTimeMillis() - lastSuccessfulUpdateCheckAt < cooldownMillis
+        ) return
+        checkForArkaUpdates(showResult = false)
+    }
+
+    // Check on launch/network availability and retry transient failures.
     LaunchedEffect(hasInternet) {
-        if (hasInternet && availableUpdate == null) checkForArkaUpdates(showResult = false)
+        if (hasInternet) {
+            repeat(3) { attempt ->
+                if (checkForArkaUpdates(showResult = false)) return@LaunchedEffect
+                if (attempt < 2) delay(10_000)
+            }
+        }
+    }
+
+    // Recheck whenever the app returns to the foreground, subject to the cooldown.
+    DisposableEffect(lifecycleOwner, hasInternet) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START && hasInternet) {
+                scope.launch { checkForArkaUpdatesIfDue() }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(Unit) {
@@ -500,46 +540,6 @@ private fun KosmosScreen(
                 }
             }
             Spacer(Modifier.height(12.dp))
-
-            val skippedBuild = settings.getInt("skipped_update_build", -1)
-            if (availableUpdate != null && availableUpdate!!.buildNumber != dismissedUpdateBuild && availableUpdate!!.buildNumber != skippedBuild) {
-                val update = availableUpdate!!
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Arka update available", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                Text(update.displayVersion + " • " + if (update.isPrerelease) "TEST BUILD" else "STABLE RELEASE",
-                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            TextButton(onClick = { updateDialogVisible = true }) { Text("Details") }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Button(onClick = {
-                                scope.launch {
-                                    isDownloadingUpdate = true
-                                    try { ArkaUpdateManager.downloadAndInstall(context, update) }
-                                    catch (error: Exception) { snackbarHostState.showSnackbar(error.message ?: "Couldn't download update") }
-                                    finally { isDownloadingUpdate = false }
-                                }
-                            }, enabled = !isDownloadingUpdate) {
-                                if (isDownloadingUpdate) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                                else Text("Update app")
-                            }
-                            TextButton(onClick = {
-                                dismissedUpdateBuild = update.buildNumber
-                            }) { Text("Not now") }
-                            TextButton(onClick = {
-                                settings.edit { putInt("skipped_update_build", update.buildNumber) }
-                            }) { Text("Skip version") }
-                        }
-                    }
-                }
-            }
 
             if (tab == "Settings") {
                 Column(Modifier.weight(1f).fillMaxWidth()) {
@@ -1303,7 +1303,10 @@ private fun KosmosScreen(
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { updateDialogVisible = false }) { Text("Not now") }
+                    TextButton(onClick = {
+                        dismissedUpdateBuild = update.buildNumber
+                        updateDialogVisible = false
+                    }) { Text("Not now") }
                     TextButton(onClick = {
                         settings.edit { putInt("skipped_update_build", update.buildNumber) }
                         updateDialogVisible = false
