@@ -133,10 +133,6 @@ class PresetsWidgetProvider : AppWidgetProvider() {
                 if (presets.isEmpty()) View.VISIBLE else View.GONE
             )
             manager.updateAppWidget(id, views)
-            // Refresh only after the new RemoteViews/adapter has been installed.
-            if (imageFiles.isNotEmpty()) {
-                manager.notifyAppWidgetViewDataChanged(id, R.id.widget_media_stack)
-            }
         }
 
         fun refresh(context: Context) {
@@ -214,6 +210,10 @@ class MediaWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_media_placeholder, View.VISIBLE)
             }
             manager.updateAppWidget(id, views)
+            // Refresh only after the new RemoteViews/adapter has been installed.
+            if (imageFiles.isNotEmpty()) {
+                manager.notifyAppWidgetViewDataChanged(id, R.id.widget_media_stack)
+            }
         }
 
         fun refresh(context: Context) {
