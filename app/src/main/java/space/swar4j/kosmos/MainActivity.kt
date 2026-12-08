@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.collect
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
@@ -571,7 +572,7 @@ private fun KosmosScreen(
                     contentAlignment = Alignment.CenterEnd
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.arka_banner),
+                        painter = painterResource(if (themeMode == "light" || (themeMode == "system" && !isSystemInDarkTheme())) R.drawable.arka_banner_light else R.drawable.arka_banner),
                         contentDescription = "Arka by ZeroTech",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
