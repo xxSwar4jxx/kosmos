@@ -18,22 +18,111 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:columnCount="2"
-        android:rowCount="2">
-        <FrameLayout android:layout_width="0dp" android:layout_height="0dp" android:layout_columnWeight="1" android:layout_rowWeight="1" android:layout_margin="3dp" android:background="@drawable/widget_preset_glass" android:clipToOutline="true">
-            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/kosmos_wallpaper_thumbnail" android:scaleType="centerCrop" />
-            <TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="Aurora" android:textColor="#FFFFFF" android:textStyle="bold" android:background="#5595B9A4" />
+        android:rowCount="2"
+        android:useDefaultMargins="false">
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:layout_margin="3dp"
+            android:background="@drawable/widget_preset_glass"
+            android:clipToOutline="true">
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_gravity="center"
+                android:padding="22dp"
+                android:src="@drawable/arka_logo"
+                android:scaleType="fitCenter" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:gravity="center"
+                android:padding="5dp"
+                android:text="P1"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold"
+                android:background="#6607140D" />
         </FrameLayout>
-        <FrameLayout android:layout_width="0dp" android:layout_height="0dp" android:layout_columnWeight="1" android:layout_rowWeight="1" android:layout_margin="3dp" android:background="@drawable/widget_preset_glass" android:clipToOutline="true">
-            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/kosmos_wallpaper_thumbnail" android:scaleType="centerCrop" />
-            <TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="Cosmos" android:textColor="#FFFFFF" android:textStyle="bold" android:background="#5595B9A4" />
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:layout_margin="3dp"
+            android:background="@drawable/widget_preset_glass"
+            android:clipToOutline="true">
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_gravity="center"
+                android:padding="22dp"
+                android:src="@drawable/zerotech_logo"
+                android:scaleType="fitCenter" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:gravity="center"
+                android:padding="5dp"
+                android:text="P2"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold"
+                android:background="#6607140D" />
         </FrameLayout>
-        <FrameLayout android:layout_width="0dp" android:layout_height="0dp" android:layout_columnWeight="1" android:layout_rowWeight="1" android:layout_margin="3dp" android:background="@drawable/widget_preset_glass" android:clipToOutline="true">
-            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/kosmos_wallpaper_thumbnail" android:scaleType="centerCrop" />
-            <TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="Dusk" android:textColor="#FFFFFF" android:textStyle="bold" android:background="#5595B9A4" />
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:layout_margin="3dp"
+            android:background="@drawable/widget_preset_glass"
+            android:clipToOutline="true">
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_gravity="center"
+                android:padding="22dp"
+                android:src="@drawable/arka_logo"
+                android:scaleType="fitCenter" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:gravity="center"
+                android:padding="5dp"
+                android:text="P3"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold"
+                android:background="#6607140D" />
         </FrameLayout>
-        <FrameLayout android:layout_width="0dp" android:layout_height="0dp" android:layout_columnWeight="1" android:layout_rowWeight="1" android:layout_margin="3dp" android:background="@drawable/widget_preset_glass" android:clipToOutline="true">
-            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/kosmos_wallpaper_thumbnail" android:scaleType="centerCrop" />
-            <TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="Ember" android:textColor="#FFFFFF" android:textStyle="bold" android:background="#5595B9A4" />
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:layout_margin="3dp"
+            android:background="@drawable/widget_preset_glass"
+            android:clipToOutline="true">
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_gravity="center"
+                android:padding="22dp"
+                android:src="@drawable/zerotech_logo"
+                android:scaleType="fitCenter" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:gravity="center"
+                android:padding="5dp"
+                android:text="P4"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold"
+                android:background="#6607140D" />
         </FrameLayout>
     </GridLayout>
 </LinearLayout>
