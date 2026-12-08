@@ -7,5 +7,8 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_media"
+    android:previewLayout="@layout/widget_media_preview"
+    android:previewImage="@drawable/widget_media_preview"
+    android:label="@string/widget_media_name"
     android:widgetCategory="home_screen"
     android:description="@string/widget_media_description" />
