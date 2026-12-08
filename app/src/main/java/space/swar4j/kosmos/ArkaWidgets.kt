@@ -40,6 +40,27 @@ class PresetsWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         if (intent.action != ACTION_APPLY_PRESET) return
         val fileName = intent.getStringExtra(EXTRA_PRESET_FILE) ?: return
+        val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        val tileIndex = intent.getIntExtra(EXTRA_PRESET_INDEX, -1)
+        if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID && tileIndex >= 0) {
+            val manager = AppWidgetManager.getInstance(context)
+            val tileIds = intArrayOf(R.id.widget_preset_1, R.id.widget_preset_2, R.id.widget_preset_3, R.id.widget_preset_4,
+                R.id.widget_preset_5, R.id.widget_preset_6, R.id.widget_preset_7, R.id.widget_preset_8)
+            tileIds.getOrNull(tileIndex)?.let { tileId ->
+                val pressed = RemoteViews(context.packageName, R.layout.widget_presets).apply {
+                    setFloat(tileId, "setScaleX", 0.95f)
+                    setFloat(tileId, "setScaleY", 0.95f)
+                }
+                manager.partiallyUpdateAppWidget(widgetId, pressed)
+                Handler(context.mainLooper).postDelayed({
+                    val released = RemoteViews(context.packageName, R.layout.widget_presets).apply {
+                        setFloat(tileId, "setScaleX", 1f)
+                        setFloat(tileId, "setScaleY", 1f)
+                    }
+                    manager.partiallyUpdateAppWidget(widgetId, released)
+                }, 150L)
+            }
+        }
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -69,6 +90,7 @@ class PresetsWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_APPLY_PRESET = "space.swar4j.kosmos.APPLY_PRESET_WIDGET"
         const val EXTRA_PRESET_FILE = "preset_file"
+        const val EXTRA_PRESET_INDEX = "preset_index"
 
         fun update(context: Context, manager: AppWidgetManager, id: Int) {
             val directory = File(context.filesDir, "wallpapers")
@@ -123,7 +145,10 @@ class PresetsWidgetProvider : AppWidgetProvider() {
                     } ?: views.setViewVisibility(imageIds[index], View.GONE)
                     views.setViewVisibility(tileId, View.VISIBLE)
                     val apply = Intent(context, PresetsWidgetProvider::class.java)
-                        .setAction(ACTION_APPLY_PRESET).putExtra(EXTRA_PRESET_FILE, file.name)
+                        .setAction(ACTION_APPLY_PRESET)
+                        .putExtra(EXTRA_PRESET_FILE, file.name)
+                        .putExtra(EXTRA_PRESET_INDEX, index)
+                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                     val click = PendingIntent.getBroadcast(
                         context, id * 10 + index, apply,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
