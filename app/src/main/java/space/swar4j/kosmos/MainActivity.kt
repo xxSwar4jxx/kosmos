@@ -205,7 +205,7 @@ private class ArkaPressNode(
                     is PressInteraction.Press -> {
                         animationJob?.cancel()
                         animationJob = coroutineScope.launch {
-                            scale.animateTo(0.96f, animationSpec = tween(150))
+                            scale.animateTo(0.95f, animationSpec = tween(150))
                         }
                     }
                     is PressInteraction.Release, is PressInteraction.Cancel -> {
@@ -574,42 +574,49 @@ private fun KosmosScreen(
                 }
             } else {
                 Spacer(Modifier.height(12.dp))
-                Surface(
-                    modifier = Modifier.fillMaxWidth().height(82.dp).arkaGlass(26.dp, 0.66f),
-                    shape = RoundedCornerShape(26.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.28f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(82.dp)
+                        .arkaGlass(24.dp, 0.58f)
+                        .clip(RoundedCornerShape(24.dp)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    Image(
+                        painter = painterResource(R.drawable.arka_banner),
+                        contentDescription = "Arka by ZeroTech",
+                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)),
+                        contentScale = ContentScale.Crop
+                    )
+                    Box(
+                        Modifier.fillMaxSize()
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.10f))
+                    )
+                    IconButton(
+                        onClick = { tab = "Settings"; settingsSection = "General" },
+                        modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp).size(56.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.28f))
                     ) {
-                        Image(
-                            painter = painterResource(R.drawable.arka_logo),
-                            contentDescription = "Arka",
-                            modifier = Modifier.size(48.dp),
-                            contentScale = ContentScale.Fit
+                        Icon(
+                            Icons.Outlined.Settings,
+                            contentDescription = "Settings",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(28.dp)
                         )
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Arka", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text("Your wallpaper space", style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        IconButton(
-                            onClick = { showSearchScreen = true; tab = "Search" },
-                            modifier = Modifier.size(44.dp).clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
-                        ) {
-                            Icon(Icons.Outlined.Search, contentDescription = "Search wallpapers")
-                        }
-                        IconButton(
-                            onClick = { tab = "Settings"; settingsSection = "General" },
-                            modifier = Modifier.size(44.dp).clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
-                        ) {
-                            Icon(Icons.Outlined.Settings, contentDescription = "Settings")
-                        }
+                    }
+                    IconButton(
+                        onClick = { showSearchScreen = true; tab = "Search" },
+                        modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(56.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.28f))
+                    ) {
+                        Icon(
+                            Icons.Outlined.Search,
+                            contentDescription = "Search wallpapers",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(28.dp)
+                        )
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -1223,7 +1230,7 @@ private fun KosmosScreen(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    listOf("Home", "Library", "Discover", "Presets", "Settings").forEach { destination ->
+                    listOf("Home", "Library", "Discover", "Presets").forEach { destination ->
                         val selected = tab == destination
                         Column(
                             modifier = Modifier
@@ -1244,7 +1251,6 @@ private fun KosmosScreen(
                                     "Library" -> "▦"
                                     "Discover" -> "⌕"
                                     "Presets" -> "✧"
-                                    else -> "⚙"
                                 },
                                 color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.titleMedium
@@ -1888,7 +1894,7 @@ private fun OnlineSearchTile(
                 )
                 Box(Modifier.align(Alignment.TopEnd)) {
                     IconButton(onClick = { menuExpanded = true }) {
-                        Icon(Icons.Outlined.MoreVert, contentDescription = "Image options", tint = Color.White)
+                        Icon(Icons.Outlined.MoreVert, contentDescription = "Image options", tint = MaterialTheme.colorScheme.onSurface)
                     }
                     DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                         DropdownMenuItem(text = { Text(if (favorite) "Remove from Favorites" else "Favourite") }, onClick = { menuExpanded = false; onFavorite() })
@@ -1977,7 +1983,7 @@ private fun CatalogueTile(
                 )
                 Box(Modifier.align(Alignment.TopEnd)) {
                     IconButton(onClick = { menuExpanded = true }) {
-                        Icon(Icons.Outlined.MoreVert, contentDescription = "Image options", tint = Color.White)
+                        Icon(Icons.Outlined.MoreVert, contentDescription = "Image options", tint = MaterialTheme.colorScheme.onSurface)
                     }
                     DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                         DropdownMenuItem(text = { Text("Save to library") }, enabled = !downloading, onClick = { menuExpanded = false; onDownload() })
@@ -2116,7 +2122,7 @@ private fun ArkaLiquidGlassDialog(
                                     "×",
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = Color.White
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
