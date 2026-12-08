@@ -745,7 +745,7 @@ private fun KosmosScreen(
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(bottom = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2031,11 +2031,11 @@ private fun ArkaLiquidGlassDialog(
         ) {
             Surface(
                 modifier = Modifier
-                    .fillMaxWidth(0.86f)
+                    .fillMaxWidth(0.88f)
                     .clickable(onClick = {}),
                 shape = RoundedCornerShape(30.dp),
-                color = Color.Black.copy(alpha = 0.82f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)),
+                color = Color(0xF20A1510),
+                border = BorderStroke(1.dp, Color(0xFFB8E8C3).copy(alpha = 0.30f)),
                 shadowElevation = 20.dp
             ) {
                 Column(
@@ -2056,7 +2056,7 @@ private fun ArkaLiquidGlassDialog(
                             ) {
                                 Text(
                                     "×",
-                                    fontSize = 21.sp,
+                                    fontSize = 18.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = Color.White
                                 )
