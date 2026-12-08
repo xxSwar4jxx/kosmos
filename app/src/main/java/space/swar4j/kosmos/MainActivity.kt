@@ -1317,13 +1317,13 @@ private fun KosmosScreen(
                 "Update Available",
                 fontSize = 21.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = Color.White
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 "A new version of Arka is available. Would you like to update now?",
                 fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = Color.White.copy(alpha = 0.78f)
             )
             Spacer(Modifier.height(10.dp))
             Text(
@@ -1337,7 +1337,7 @@ private fun KosmosScreen(
                 Text(
                     update.releaseNotes,
                     fontSize = 12.sp,
-                    color = Color(0xFF245365),
+                    color = Color.White.copy(alpha = 0.72f),
                     maxLines = 5
                 )
             }
@@ -1378,7 +1378,7 @@ private fun KosmosScreen(
                     updateDialogVisible = false
                 },
                 modifier = Modifier.align(Alignment.End)
-            ) { Text("Skip version", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            ) { Text("Skip version", color = Color.White.copy(alpha = 0.72f)) }
         }
     }
 
@@ -1391,7 +1391,7 @@ private fun KosmosScreen(
                 textAlign = TextAlign.Center,
                 fontSize = 48.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFFD51F32)
+                color = Color(0xFFEF5350)
             )
             Text(
                 "Warning!",
@@ -1399,7 +1399,7 @@ private fun KosmosScreen(
                 textAlign = TextAlign.Center,
                 fontSize = 23.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF123E50)
+                color = Color(0xFFEF5350)
             )
             Spacer(Modifier.height(12.dp))
             Text(
@@ -1407,7 +1407,7 @@ private fun KosmosScreen(
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
                 fontSize = 14.sp,
-                color = Color(0xFF245365)
+                color = Color(0xFFEF5350)
             )
             Spacer(Modifier.height(20.dp))
             Button(
@@ -1936,8 +1936,8 @@ private fun ArkaLiquidGlassDialog(
                     .fillMaxWidth(0.86f)
                     .clickable(onClick = {}),
                 shape = RoundedCornerShape(30.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
+                color = Color.Black.copy(alpha = 0.82f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)),
                 shadowElevation = 20.dp
             ) {
                 Column(
@@ -1950,7 +1950,7 @@ private fun ArkaLiquidGlassDialog(
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f)
+                            color = Color.White.copy(alpha = 0.12f)
                         ) {
                             TextButton(
                                 onClick = onDismissRequest,
@@ -1960,7 +1960,7 @@ private fun ArkaLiquidGlassDialog(
                                     "×",
                                     fontSize = 21.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = Color.White
                                 )
                             }
                         }
