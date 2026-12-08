@@ -17,15 +17,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Indication
+import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.collect
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -182,26 +185,39 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private class ArkaPressIndication : Indication {
-    @Composable
-    override fun rememberUpdatedInstance(interactionSource: InteractionSource): androidx.compose.foundation.IndicationInstance {
-        val isPressed by interactionSource.collectIsPressedAsState()
-        val currentPressed = rememberUpdatedState(isPressed)
-        return remember(interactionSource) {
-            object : androidx.compose.foundation.IndicationInstance {
-                override fun ContentDrawScope.drawIndication() {
-                    if (currentPressed.value) {
-                        withTransform({
-                            scale(0.95f, 0.95f, Offset(size.width / 2f, size.height / 2f))
-                        }) {
-                            drawContent()
-                            drawRect(Color.Gray.copy(alpha = 0.30f))
-                        }
-                    } else {
-                        drawContent()
-                    }
+private class ArkaPressIndication : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): androidx.compose.ui.Modifier.Node =
+        ArkaPressNode(interactionSource)
+
+    override fun equals(other: Any?): Boolean = other is ArkaPressIndication
+    override fun hashCode(): Int = ArkaPressIndication::class.hashCode()
+}
+
+private class ArkaPressNode(
+    private val interactionSource: InteractionSource
+) : androidx.compose.ui.Modifier.Node(), DrawModifierNode {
+    private var isPressed by mutableStateOf(false)
+
+    override fun onAttach() {
+        coroutineScope.launch {
+            interactionSource.interactions.collect { interaction ->
+                when (interaction) {
+                    is PressInteraction.Press -> isPressed = true
+                    is PressInteraction.Release, is PressInteraction.Cancel -> isPressed = false
                 }
             }
+        }
+    }
+
+    override fun ContentDrawScope.draw() {
+        if (isPressed) {
+            val pivot = Offset(size.width / 2f, size.height / 2f)
+            drawContext.transform.scale(0.95f, 0.95f, pivot)
+            drawContent()
+            drawRect(Color.Gray.copy(alpha = 0.30f))
+            drawContext.transform.scale(1f / 0.95f, 1f / 0.95f, pivot)
+        } else {
+            drawContent()
         }
     }
 }
