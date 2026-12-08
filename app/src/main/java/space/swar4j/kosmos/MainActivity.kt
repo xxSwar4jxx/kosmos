@@ -613,33 +613,6 @@ private fun KosmosScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.weight(1f)
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.48f))
-                            .horizontalScroll(rememberScrollState())
-                            .padding(5.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        listOf("Home", "Library", "Discover", "Presets").forEach { destination ->
-                            val selected = tab == destination
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(24.dp))
-                                    .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.88f) else Color.Transparent)
-                                    .clickable { tab = destination }
-                                    .padding(horizontal = 15.dp, vertical = 10.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    destination,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                                )
-                            }
-                        }
-                    }
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -1241,6 +1214,54 @@ private fun KosmosScreen(
                     }
                 }
             }
+            if (!showSearchScreen) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(30.dp))
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.66f))
+                        .padding(6.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf("Home", "Library", "Discover", "Presets", "Settings").forEach { destination ->
+                        val selected = tab == destination
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.88f) else Color.Transparent)
+                                .clickable {
+                                    tab = destination
+                                    if (destination == "Settings") settingsSection = "General"
+                                }
+                                .padding(vertical = 9.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                when (destination) {
+                                    "Home" -> "⌂"
+                                    "Library" -> "▦"
+                                    "Discover" -> "⌕"
+                                    "Presets" -> "✧"
+                                    else -> "⚙"
+                                },
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                destination,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
         }
     }
 
@@ -1490,7 +1511,7 @@ private fun KosmosScreen(
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                "The update you're about to download is experimental and may break some app functions or cause unexpected issues.",
+                "You are installing a preview build. It may contain unfinished features or bugs, and behaviour can change before a stable release.",
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
                 fontSize = 14.sp,
@@ -1533,11 +1554,11 @@ private fun KosmosScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                Text("• Preset widget tiles now give individual press feedback when selected.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
-                Text("• Photo Frame widget picker now has a matching Arka-style preview with one logo tile.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
-                Text("• Presets and Photo Frame widgets have clearer names, descriptions and preview artwork.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
-                Text("• In-app updates now show a processing overlay and clearer experimental-update warnings.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
-                Text("• Update popups use a black liquid-glass design.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+                Text("• A completely refreshed liquid-glass interface across the app.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+                Text("• Dark and light appearance modes with a calmer, unified colour system.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+                Text("• Refined navigation, cards, wallpaper browsing and settings layouts.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+                Text("• Reworked update, experimental-build and release-notes experiences.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+                Text("• Buttons now respond with a subtle animated press interaction.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
             }
             Spacer(Modifier.height(18.dp))
             Button(
