@@ -1,8 +1,6 @@
 package space.swar4j.kosmos
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,7 +23,7 @@ fun Modifier.arkaGlass(
 ): Modifier {
     val shape = RoundedCornerShape(cornerRadius)
     return this
-        .shadow(18.dp, shape, clip = false, ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+        .shadow(12.dp, shape, clip = false, ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f))
         .clip(shape)
         .background(
             Brush.verticalGradient(
@@ -37,17 +35,5 @@ fun Modifier.arkaGlass(
             ),
             shape
         )
-        .border(
-            BorderStroke(
-                1.dp,
-                Brush.verticalGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.26f),
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.34f),
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
-                    )
-                )
-            ),
-            shape
-        )
+
 }
