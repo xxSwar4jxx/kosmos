@@ -43,7 +43,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 13
-        versionName = "0.9.4"
+        versionName = "0.9.5"
     }
 
     buildFeatures {
