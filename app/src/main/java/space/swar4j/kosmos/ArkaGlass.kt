@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -17,6 +18,7 @@ import androidx.compose.ui.unit.dp
  * Theme-aware liquid-glass treatment. Uses the active theme's own palette,
  * so the glass tint follows Amber, Light, Dark, Forest, or System.
  */
+@Composable
 fun Modifier.arkaGlass(
     cornerRadius: Dp = 22.dp,
     fillAlpha: Float = 0.58f
