@@ -144,7 +144,7 @@ fun PresetTile(
         modifier = Modifier.arkaGlass(20.dp, 0.60f).arkaPressScale(pressSource)
             .clickable(interactionSource = pressSource, indication = null, onClick = onApply),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f), contentColor = MaterialTheme.colorScheme.onSurface)
     ) {
         Column {
             Box {
