@@ -19,6 +19,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.ui.node.DrawModifierNode
@@ -1344,7 +1345,7 @@ private fun KosmosScreen(
 
     if (!showApplyDialog) selectedWallpaper?.let { wallpaper ->
         Dialog(onDismissRequest = { selectedWallpaper = null; showApplyDialog = false; deleteAfterApply = false }) {
-            Surface(modifier = Modifier.arkaGlass(26.dp, 0.62f), shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.20f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)), shadowElevation = 18.dp) {
+            Surface(modifier = Modifier.arkaGlass(26.dp, 0.62f), shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.20f), shadowElevation = 18.dp) {
                 Column(Modifier.padding(16.dp)) {
                     AsyncImage(
                         model = wallpaper.thumbnail,
@@ -1690,12 +1691,13 @@ private fun AnimatedGhostWallpaperGrid(modifier: Modifier = Modifier) {
                     .graphicsLayer { alpha = 0.48f + wave * 0.42f }
                     .clip(RoundedCornerShape(18.dp))
                     .background(MaterialTheme.colorScheme.surface)
+                    .arkaShimmer()
                     .padding(9.dp)
             ) {
                 Box(
                     Modifier.fillMaxWidth().aspectRatio(0.82f)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .background(MaterialTheme.colorScheme.surfaceVariant).arkaShimmer()
                 )
                 Spacer(Modifier.height(10.dp))
                 Spacer(Modifier.fillMaxWidth(0.76f).height(11.dp)
@@ -1754,12 +1756,13 @@ private fun WallpaperTile(
     var menuExpanded by remember { mutableStateOf(false) }
     var showRename by remember { mutableStateOf(false) }
     var renameText by remember(wallpaper.file.name) { mutableStateOf(wallpaper.title) }
+    val pressSource = remember { MutableInteractionSource() }
 
     Card(
-        modifier = Modifier.fillMaxWidth().arkaGlass(20.dp, 0.60f),
+        modifier = Modifier.fillMaxWidth().arkaGlass(20.dp, 0.60f).arkaPressScale(pressSource)
+            .clickable(interactionSource = pressSource, indication = null, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f)),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f), contentColor = MaterialTheme.colorScheme.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
@@ -1767,7 +1770,7 @@ private fun WallpaperTile(
                 AsyncImage(
                     model = wallpaper.thumbnail,
                     contentDescription = wallpaper.title,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(0.78f).clickable(onClick = onClick),
+                    modifier = Modifier.fillMaxWidth().aspectRatio(0.78f),
                     contentScale = ContentScale.Crop
                 )
                 TextButton(onClick = onFavorite, modifier = Modifier.align(Alignment.TopEnd).padding(2.dp)) {
@@ -1845,6 +1848,7 @@ private fun OnlineSearchTile(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val pressSource = remember { MutableInteractionSource() }
     val imageRequest = remember(result.previewUrl) {
         ImageRequest.Builder(context)
             .data(result.previewUrl)
@@ -1855,10 +1859,10 @@ private fun OnlineSearchTile(
     }
 
     Card(
-        modifier = Modifier.arkaGlass(20.dp, 0.60f),
+        modifier = Modifier.arkaGlass(20.dp, 0.60f).arkaPressScale(pressSource)
+            .clickable(interactionSource = pressSource, indication = null, onClick = onUseAsWallpaper),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f)),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f), contentColor = MaterialTheme.colorScheme.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(Modifier.padding(9.dp)) {
@@ -1870,7 +1874,7 @@ private fun OnlineSearchTile(
                     contentScale = ContentScale.Crop,
                     loading = {
                         Column(
-                            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp),
+                            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant).arkaShimmer().padding(12.dp),
                             verticalArrangement = Arrangement.Bottom
                         ) {
                             Spacer(Modifier.fillMaxWidth(0.76f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)))
@@ -1880,7 +1884,7 @@ private fun OnlineSearchTile(
                     },
                     error = {
                         Box(
-                            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+                            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant).arkaShimmer(),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -1942,6 +1946,7 @@ private fun CatalogueTile(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val pressSource = remember { MutableInteractionSource() }
     val previewRequest = remember(item.previewUrl) {
         ImageRequest.Builder(context)
             .data(item.previewUrl)
@@ -1951,10 +1956,10 @@ private fun CatalogueTile(
             .build()
     }
     Card(
-        modifier = Modifier.arkaGlass(20.dp, 0.60f),
+        modifier = Modifier.arkaGlass(20.dp, 0.60f).arkaPressScale(pressSource)
+            .clickable(interactionSource = pressSource, indication = null, onClick = onDownload),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f)),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f), contentColor = MaterialTheme.colorScheme.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -2037,7 +2042,6 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
         modifier = Modifier.fillMaxWidth().arkaGlass(20.dp, 0.60f),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f)),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2099,7 +2103,6 @@ private fun ArkaLiquidGlassDialog(
                     .clickable(onClick = {}),
                 shape = RoundedCornerShape(30.dp),
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.58f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
                 shadowElevation = 28.dp
             ) {
                 Column(
