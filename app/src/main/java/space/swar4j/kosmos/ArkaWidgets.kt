@@ -149,15 +149,21 @@ class PresetsWidgetProvider : AppWidgetProvider() {
                         retriever.release()
                     }
                 } else {
-                    val options = BitmapFactory.Options().apply { inSampleSize = 8 }
+                    // Keep enough source detail for a soft background instead of
+                    // turning the preview into a visibly pixelated mosaic.
+                    val options = BitmapFactory.Options().apply { inSampleSize = 4 }
                     BitmapFactory.decodeFile(file.absolutePath, options)
                 }
             }.getOrNull() ?: return null
             return try {
-                val tiny = Bitmap.createScaledBitmap(source, 36, 36, true)
-                val blurred = Bitmap.createScaledBitmap(tiny, 420, 300, true)
-                if (tiny !== source) tiny.recycle()
-                blurred
+                // Downsample only moderately, then upscale. This gives the tile a
+                // gentle background softness while retaining recognizable detail.
+                val soft = Bitmap.createScaledBitmap(source, 240, 170, true)
+                try {
+                    Bitmap.createScaledBitmap(soft, 420, 300, true)
+                } finally {
+                    if (soft !== source) soft.recycle()
+                }
             } finally {
                 source.recycle()
             }
