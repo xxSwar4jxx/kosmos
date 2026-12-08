@@ -608,12 +608,6 @@ private fun KosmosScreen(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                }
             }
             Spacer(Modifier.height(12.dp))
 
