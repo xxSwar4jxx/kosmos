@@ -53,8 +53,7 @@ fun HomeActionCard(
     Card(
         modifier = modifier.height(104.dp).arkaGlass(20.dp, 0.58f).clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.24f), contentColor = MaterialTheme.colorScheme.onSurface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.24f), contentColor = MaterialTheme.colorScheme.onSurface)
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(12.dp),
@@ -89,8 +88,7 @@ fun MiniWallpaperTile(
     Card(
         modifier = modifier.arkaGlass(20.dp, 0.60f).clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f), contentColor = MaterialTheme.colorScheme.onSurface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f), contentColor = MaterialTheme.colorScheme.onSurface)
     ) {
         Column {
             Box {
@@ -139,8 +137,7 @@ fun PresetTile(
     Card(
         modifier = Modifier.arkaGlass(20.dp, 0.60f).clickable(onClick = onApply),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f)),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f))
     ) {
         Column {
             Box {
@@ -196,8 +193,7 @@ fun GhostWallpaperGrid(modifier: Modifier = Modifier) {
             Card(
                 modifier = Modifier.arkaGlass(18.dp, 0.54f).arkaShimmer(),
                 shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f)),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f))
             ) {
                 Column(Modifier.padding(10.dp)) {
                     Box(
