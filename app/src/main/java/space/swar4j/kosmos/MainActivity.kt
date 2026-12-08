@@ -614,11 +614,30 @@ private fun KosmosScreen(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Row(
-                        modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.weight(1f)
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.48f))
+                            .horizontalScroll(rememberScrollState())
+                            .padding(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         listOf("Home", "Library", "Discover", "Presets").forEach { destination ->
-                            FilterChip(selected = tab == destination, onClick = { tab = destination }, label = { Text(destination) })
+                            val selected = tab == destination
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.88f) else Color.Transparent)
+                                    .clickable { tab = destination }
+                                    .padding(horizontal = 15.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    destination,
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                )
+                            }
                         }
                     }
                 }
@@ -1382,16 +1401,16 @@ private fun KosmosScreen(
         val update = availableUpdate!!
         ArkaLiquidGlassDialog(onDismissRequest = { updateDialogVisible = false }) {
             Text(
-                "Update Available",
+                "A new Arka version",
                 fontSize = 21.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                "A new version of Arka is available. Would you like to update now?",
+                "A fresh version is ready. Review what changed, then choose when to install it.",
                 fontSize = 14.sp,
-                color = Color.White.copy(alpha = 0.78f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(10.dp))
             Text(
@@ -1405,7 +1424,7 @@ private fun KosmosScreen(
                 Text(
                     update.releaseNotes,
                     fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.72f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 5
                 )
             }
@@ -1446,7 +1465,7 @@ private fun KosmosScreen(
                     updateDialogVisible = false
                 },
                 modifier = Modifier.align(Alignment.End)
-            ) { Text("Skip version", color = Color.White.copy(alpha = 0.72f)) }
+            ) { Text("Skip version", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 
@@ -1462,7 +1481,7 @@ private fun KosmosScreen(
                 color = Color(0xFFEF5350)
             )
             Text(
-                "Warning!",
+                "Experimental build",
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
                 fontSize = 23.sp,
@@ -1498,27 +1517,27 @@ private fun KosmosScreen(
     if (showWhatsNew) {
         ArkaLiquidGlassDialog(onDismissRequest = { showWhatsNew = false }) {
             Text(
-                "What's new",
+                "Fresh from the studio",
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                "Here's what's changed in the latest Arka update.",
+                "A quick look at what changed in this Arka release.",
                 fontSize = 13.sp,
-                color = Color.White.copy(alpha = 0.72f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(14.dp))
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                Text("• Preset widget tiles now give individual press feedback when selected.", color = Color.White, fontSize = 14.sp)
-                Text("• Photo Frame widget picker now has a matching Arka-style preview with one logo tile.", color = Color.White, fontSize = 14.sp)
-                Text("• Presets and Photo Frame widgets have clearer names, descriptions and preview artwork.", color = Color.White, fontSize = 14.sp)
-                Text("• In-app updates now show a processing overlay and clearer experimental-update warnings.", color = Color.White, fontSize = 14.sp)
-                Text("• Update popups use a black liquid-glass design.", color = Color.White, fontSize = 14.sp)
+                Text("• Preset widget tiles now give individual press feedback when selected.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+                Text("• Photo Frame widget picker now has a matching Arka-style preview with one logo tile.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+                Text("• Presets and Photo Frame widgets have clearer names, descriptions and preview artwork.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+                Text("• In-app updates now show a processing overlay and clearer experimental-update warnings.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+                Text("• Update popups use a black liquid-glass design.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
             }
             Spacer(Modifier.height(18.dp))
             Button(
@@ -2049,12 +2068,13 @@ private fun ArkaLiquidGlassDialog(
         ) {
             Surface(
                 modifier = Modifier
-                    .fillMaxWidth(0.88f)
+                    .fillMaxWidth(0.90f)
+                    .arkaGlass(30.dp, 0.72f)
                     .clickable(onClick = {}),
                 shape = RoundedCornerShape(30.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.24f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)),
-                shadowElevation = 22.dp
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.58f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
+                shadowElevation = 28.dp
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
