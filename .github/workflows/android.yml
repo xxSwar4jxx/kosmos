@@ -2,7 +2,7 @@ name: Android build
 
 on:
   push:
-    branches: [main, ui/dark-liquid-glass-redesign]
+    branches: [main, ui/dark-liquid-glass-redesign, UIv2]
   workflow_dispatch:
 
 permissions:
