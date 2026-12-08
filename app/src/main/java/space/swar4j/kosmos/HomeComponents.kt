@@ -53,7 +53,7 @@ fun HomeActionCard(
     Card(
         modifier = modifier.height(104.dp).arkaGlass(20.dp, 0.58f).clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.24f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.24f), contentColor = MaterialTheme.colorScheme.onSurface),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
     ) {
         Column(
@@ -87,9 +87,9 @@ fun MiniWallpaperTile(
     var showRenameDialog by remember { mutableStateOf(false) }
     var renameText by remember { mutableStateOf(wallpaper.title) }
     Card(
-        modifier = modifier.arkaGlass(20.dp, 0.60f),
+        modifier = modifier.arkaGlass(20.dp, 0.60f).clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f), contentColor = MaterialTheme.colorScheme.onSurface),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
     ) {
         Column {
@@ -97,7 +97,7 @@ fun MiniWallpaperTile(
                 AsyncImage(
                     model = wallpaper.thumbnail,
                     contentDescription = wallpaper.title,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(1.05f).clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).clickable(onClick = onClick),
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1.05f).clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)),
                     contentScale = ContentScale.Crop
                 )
                 Box(Modifier.align(Alignment.TopEnd)) {
@@ -137,7 +137,7 @@ fun PresetTile(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     Card(
-        modifier = Modifier.arkaGlass(20.dp, 0.60f),
+        modifier = Modifier.arkaGlass(20.dp, 0.60f).clickable(onClick = onApply),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f)),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
@@ -147,7 +147,7 @@ fun PresetTile(
                 AsyncImage(
                     model = wallpaper.thumbnail,
                     contentDescription = wallpaper.title,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(0.78f).clickable(onClick = onApply),
+                    modifier = Modifier.fillMaxWidth().aspectRatio(0.78f),
                     contentScale = ContentScale.Crop
                 )
                 Box(Modifier.align(Alignment.TopEnd)) {
@@ -194,7 +194,7 @@ fun GhostWallpaperGrid(modifier: Modifier = Modifier) {
     ) {
         items(placeholders) {
             Card(
-                modifier = Modifier.arkaGlass(18.dp, 0.54f),
+                modifier = Modifier.arkaGlass(18.dp, 0.54f).arkaShimmer(),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f)),
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
@@ -203,7 +203,7 @@ fun GhostWallpaperGrid(modifier: Modifier = Modifier) {
                     Box(
                         Modifier.fillMaxWidth().aspectRatio(0.82f)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                            .background(MaterialTheme.colorScheme.surfaceVariant).arkaShimmer(),
                     )
                     Spacer(Modifier.height(10.dp))
                     Box(Modifier.fillMaxWidth(0.8f).height(14.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
