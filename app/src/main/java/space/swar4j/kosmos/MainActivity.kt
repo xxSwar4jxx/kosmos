@@ -1240,7 +1240,6 @@ private fun KosmosScreen(
                                 .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.88f) else Color.Transparent)
                                 .clickable {
                                     tab = destination
-                                    if (destination == "Settings") settingsSection = "General"
                                 }
                                 .padding(vertical = 9.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1252,6 +1251,7 @@ private fun KosmosScreen(
                                     "Library" -> "▦"
                                     "Discover" -> "⌕"
                                     "Presets" -> "✧"
+                                    else -> "•"
                                 },
                                 color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.titleMedium
@@ -1345,7 +1345,7 @@ private fun KosmosScreen(
 
     if (!showApplyDialog) selectedWallpaper?.let { wallpaper ->
         Dialog(onDismissRequest = { selectedWallpaper = null; showApplyDialog = false; deleteAfterApply = false }) {
-            Surface(modifier = Modifier.arkaGlass(26.dp, 0.62f), shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.20f), shadowElevation = 18.dp) {
+            Surface(modifier = Modifier.arkaGlass(26.dp, 0.62f), shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.20f), contentColor = MaterialTheme.colorScheme.onSurface, shadowElevation = 18.dp) {
                 Column(Modifier.padding(16.dp)) {
                     AsyncImage(
                         model = wallpaper.thumbnail,
@@ -1971,7 +1971,7 @@ private fun CatalogueTile(
                     contentScale = ContentScale.Crop,
                     loading = {
                         Box(
-                            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+                            Modifier.fillMaxSize() .background(MaterialTheme.colorScheme.surfaceVariant).arkaShimmer(),
                             contentAlignment = Alignment.Center
                         ) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
                     },
@@ -2041,7 +2041,7 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
     Card(
         modifier = Modifier.fillMaxWidth().arkaGlass(20.dp, 0.60f),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f), contentColor = MaterialTheme.colorScheme.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2103,6 +2103,7 @@ private fun ArkaLiquidGlassDialog(
                     .clickable(onClick = {}),
                 shape = RoundedCornerShape(30.dp),
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.58f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 shadowElevation = 28.dp
             ) {
                 Column(
