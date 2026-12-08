@@ -68,6 +68,22 @@ class MediaWidgetManageActivity : Activity() {
         fun button(label: String, action: () -> Unit) {
             root.addView(Button(this).apply {
                 text = label
+                val normalTint = backgroundTintList
+                setOnTouchListener { view, event ->
+                    when (event.actionMasked) {
+                        android.view.MotionEvent.ACTION_DOWN -> {
+                            view.scaleX = 0.95f
+                            view.scaleY = 0.95f
+                            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF777777.toInt())
+                        }
+                        android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                            view.scaleX = 1f
+                            view.scaleY = 1f
+                            backgroundTintList = normalTint
+                        }
+                    }
+                    false
+                }
                 setOnClickListener { action() }
             }, LinearLayout.LayoutParams(-1, -2))
         }
