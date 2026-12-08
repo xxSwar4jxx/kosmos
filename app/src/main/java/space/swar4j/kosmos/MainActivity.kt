@@ -17,6 +17,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Indication
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -154,7 +163,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             var themeMode by rememberSaveable { mutableStateOf(appSettings.getString("theme_mode", "default") ?: "default") }
             KosmosTheme(themeMode = themeMode) {
-                KosmosScreen(
+                CompositionLocalProvider(LocalIndication provides ArkaPressIndication()) {
+                    KosmosScreen(
                     storage = storage,
                     applier = applier,
                     liveLauncher = liveLauncher,
@@ -165,7 +175,32 @@ class MainActivity : ComponentActivity() {
                         themeMode = selected
                         appSettings.edit { putString("theme_mode", selected) }
                     }
-                )
+                    )
+                }
+            }
+        }
+    }
+}
+
+private class ArkaPressIndication : Indication {
+    @Composable
+    override fun rememberUpdatedInstance(interactionSource: InteractionSource): androidx.compose.foundation.IndicationInstance {
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val currentPressed = rememberUpdatedState(isPressed)
+        return remember(interactionSource) {
+            object : androidx.compose.foundation.IndicationInstance {
+                override fun ContentDrawScope.drawIndication() {
+                    if (currentPressed.value) {
+                        withTransform({
+                            scale(0.95f, 0.95f, Offset(size.width / 2f, size.height / 2f))
+                        }) {
+                            drawContent()
+                            drawRect(Color.Gray.copy(alpha = 0.30f))
+                        }
+                    } else {
+                        drawContent()
+                    }
+                }
             }
         }
     }
