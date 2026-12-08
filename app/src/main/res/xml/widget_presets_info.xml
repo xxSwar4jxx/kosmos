@@ -8,7 +8,7 @@
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_presets"
     android:previewLayout="@layout/widget_presets_preview"
-    android:previewImage="@drawable/widget_presets_preview"
+    android:previewImage="@drawable/arka_logo"
     android:label="@string/widget_presets_name"
     android:widgetCategory="home_screen"
     android:description="@string/widget_presets_description" />
