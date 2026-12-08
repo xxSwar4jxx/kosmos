@@ -47,17 +47,28 @@ class PresetsWidgetProvider : AppWidgetProvider() {
             val tileIds = intArrayOf(R.id.widget_preset_1, R.id.widget_preset_2, R.id.widget_preset_3, R.id.widget_preset_4,
                 R.id.widget_preset_5, R.id.widget_preset_6, R.id.widget_preset_7, R.id.widget_preset_8)
             tileIds.getOrNull(tileIndex)?.let { tileId ->
+                val imageIds = intArrayOf(
+                    R.id.widget_preset_image_1, R.id.widget_preset_image_2,
+                    R.id.widget_preset_image_3, R.id.widget_preset_image_4,
+                    R.id.widget_preset_image_5, R.id.widget_preset_image_6,
+                    R.id.widget_preset_image_7, R.id.widget_preset_image_8
+                )
+                val labelIds = intArrayOf(
+                    R.id.widget_preset_label_1, R.id.widget_preset_label_2,
+                    R.id.widget_preset_label_3, R.id.widget_preset_label_4,
+                    R.id.widget_preset_label_5, R.id.widget_preset_label_6,
+                    R.id.widget_preset_label_7, R.id.widget_preset_label_8
+                )
                 val pressed = RemoteViews(context.packageName, R.layout.widget_presets).apply {
                     setFloat(tileId, "setScaleX", 0.95f)
                     setFloat(tileId, "setScaleY", 0.95f)
+                    setFloat(tileId, "setAlpha", 0.78f)
+                    imageIds.getOrNull(tileIndex)?.let { setInt(it, "setColorFilter", 0xFF888888.toInt()) }
+                    labelIds.getOrNull(tileIndex)?.let { setTextColor(it, 0xFFB0B0B0.toInt()) }
                 }
                 manager.partiallyUpdateAppWidget(widgetId, pressed)
                 Handler(context.mainLooper).postDelayed({
-                    val released = RemoteViews(context.packageName, R.layout.widget_presets).apply {
-                        setFloat(tileId, "setScaleX", 1f)
-                        setFloat(tileId, "setScaleY", 1f)
-                    }
-                    manager.partiallyUpdateAppWidget(widgetId, released)
+                    update(context, manager, widgetId)
                 }, 150L)
             }
         }
