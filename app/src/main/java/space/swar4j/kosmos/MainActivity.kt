@@ -188,11 +188,22 @@ private fun KosmosScreen(
     var updateDialogVisible by remember { mutableStateOf(false) }
     var experimentalWarningVisible by remember { mutableStateOf(false) }
     var processingDots by remember { mutableIntStateOf(0) }
+    var showWhatsNew by remember { mutableStateOf(false) }
     var isCheckingUpdates by remember { mutableStateOf(false) }
     var isDownloadingUpdate by remember { mutableStateOf(false) }
     var dismissedUpdateBuild by remember { mutableIntStateOf(-1) }
     var lastSuccessfulUpdateCheckAt by remember { mutableStateOf(0L) }
     var hasInternet by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val versionPrefs = context.getSharedPreferences("arka_whats_new", android.content.Context.MODE_PRIVATE)
+        val previousVersion = versionPrefs.getInt("last_seen_version_code", -1)
+        val currentVersion = BuildConfig.VERSION_CODE
+        if (previousVersion != -1 && previousVersion < currentVersion) {
+            showWhatsNew = true
+        }
+        versionPrefs.edit { putInt("last_seen_version_code", currentVersion) }
+    }
+
     val lifecycleOwner = LocalLifecycleOwner.current
     val connectivityManager = remember {
         context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -1424,6 +1435,44 @@ private fun KosmosScreen(
                 ),
                 contentPadding = PaddingValues(vertical = 12.dp)
             ) { Text("Continue") }
+        }
+    }
+
+    if (showWhatsNew) {
+        ArkaLiquidGlassDialog(onDismissRequest = { showWhatsNew = false }) {
+            Text(
+                "What's new",
+                fontSize = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Here's what's changed in the latest Arka update.",
+                fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.72f)
+            )
+            Spacer(Modifier.height(14.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(11.dp)
+            ) {
+                Text("• Preset widget tiles now give individual press feedback when selected.", color = Color.White, fontSize = 14.sp)
+                Text("• Photo Frame widget picker now has a matching Arka-style preview with one logo tile.", color = Color.White, fontSize = 14.sp)
+                Text("• Presets and Photo Frame widgets have clearer names, descriptions and preview artwork.", color = Color.White, fontSize = 14.sp)
+                Text("• In-app updates now show a processing overlay and clearer experimental-update warnings.", color = Color.White, fontSize = 14.sp)
+                Text("• Update popups use a black liquid-glass design.", color = Color.White, fontSize = 14.sp)
+            }
+            Spacer(Modifier.height(18.dp))
+            Button(
+                onClick = { showWhatsNew = false },
+                modifier = Modifier.fillMaxWidth(0.72f).align(Alignment.CenterHorizontally),
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            ) { Text("Got it") }
         }
     }
 
