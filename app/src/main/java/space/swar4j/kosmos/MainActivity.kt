@@ -574,37 +574,42 @@ private fun KosmosScreen(
                 }
             } else {
                 Spacer(Modifier.height(12.dp))
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(68.dp),
-                    contentAlignment = Alignment.CenterEnd
+                Surface(
+                    modifier = Modifier.fillMaxWidth().height(82.dp).arkaGlass(26.dp, 0.66f),
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.28f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.arka_banner),
-                        contentDescription = "Arka by ZeroTech",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                    IconButton(
-                        onClick = { tab = "Settings"; settingsSection = "General" },
-                        modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp).size(56.dp)
+                    Row(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            Icons.Outlined.Settings,
-                            contentDescription = "Settings",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(28.dp)
+                        Image(
+                            painter = painterResource(R.drawable.arka_logo),
+                            contentDescription = "Arka",
+                            modifier = Modifier.size(48.dp),
+                            contentScale = ContentScale.Fit
                         )
-                    }
-                    IconButton(
-                        onClick = { showSearchScreen = true; tab = "Search" },
-                        modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(56.dp)
-                    ) {
-                        Icon(
-                            Icons.Outlined.Search,
-                            contentDescription = "Search wallpapers",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(28.dp)
-                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Arka", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("Your wallpaper space", style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        IconButton(
+                            onClick = { showSearchScreen = true; tab = "Search" },
+                            modifier = Modifier.size(44.dp).clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
+                        ) {
+                            Icon(Icons.Outlined.Search, contentDescription = "Search wallpapers")
+                        }
+                        IconButton(
+                            onClick = { tab = "Settings"; settingsSection = "General" },
+                            modifier = Modifier.size(44.dp).clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
+                        ) {
+                            Icon(Icons.Outlined.Settings, contentDescription = "Settings")
+                        }
                     }
                 }
                 Spacer(Modifier.height(12.dp))
