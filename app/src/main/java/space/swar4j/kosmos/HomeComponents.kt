@@ -209,11 +209,11 @@ fun GhostWallpaperGrid(modifier: Modifier = Modifier) {
                             .background(MaterialTheme.colorScheme.surfaceVariant).arkaShimmer(),
                     )
                     Spacer(Modifier.height(10.dp))
-                    Box(Modifier.fillMaxWidth(0.8f).height(14.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
+                    Box(Modifier.fillMaxWidth(0.8f).height(14.dp).clip(RoundedCornerShape(6.dp)) .background(MaterialTheme.colorScheme.surfaceVariant).arkaShimmer())
                     Spacer(Modifier.height(7.dp))
-                    Box(Modifier.fillMaxWidth(0.5f).height(11.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
+                    Box(Modifier.fillMaxWidth(0.5f).height(11.dp).clip(RoundedCornerShape(6.dp)) .background(MaterialTheme.colorScheme.surfaceVariant).arkaShimmer())
                     Spacer(Modifier.height(12.dp))
-                    Box(Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
+                    Box(Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(20.dp)) .background(MaterialTheme.colorScheme.surfaceVariant).arkaShimmer())
                 }
             }
         }
