@@ -1416,10 +1416,10 @@ private fun KosmosScreen(
         val update = availableUpdate!!
         ArkaLiquidGlassDialog(onDismissRequest = { updateDialogVisible = false }) {
             Text(
-                "A new Arka version",
+                "Update ready",
                 fontSize = 21.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -1488,20 +1488,20 @@ private fun KosmosScreen(
         val update = availableUpdate!!
         ArkaLiquidGlassDialog(onDismissRequest = { experimentalWarningVisible = false }) {
             Text(
-                "⚠",
+                "!",
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
-                fontSize = 48.sp,
+                fontSize = 42.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFFEF5350)
+                color = MaterialTheme.colorScheme.error
             )
             Text(
-                "Experimental build",
+                "Experimental preview",
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
                 fontSize = 23.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFFEF5350)
+                color = MaterialTheme.colorScheme.error
             )
             Spacer(Modifier.height(12.dp))
             Text(
@@ -1509,7 +1509,7 @@ private fun KosmosScreen(
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
                 fontSize = 14.sp,
-                color = Color(0xFFEF5350)
+                color = MaterialTheme.colorScheme.error
             )
             Spacer(Modifier.height(20.dp))
             Button(
@@ -1532,10 +1532,10 @@ private fun KosmosScreen(
     if (showWhatsNew) {
         ArkaLiquidGlassDialog(onDismissRequest = { showWhatsNew = false }) {
             Text(
-                "Fresh from the studio",
+                "What's new in Arka",
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -1552,7 +1552,7 @@ private fun KosmosScreen(
                 Text("• Dark and light appearance modes with a calmer, unified colour system.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
                 Text("• Refined navigation, cards, wallpaper browsing and settings layouts.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
                 Text("• Reworked update, experimental-build and release-notes experiences.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
-                Text("• Buttons now respond with a subtle animated press interaction.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+                Text("• Buttons now respond with a subtle 0.96-scale press animation.", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
             }
             Spacer(Modifier.height(18.dp))
             Button(
@@ -2101,7 +2101,7 @@ private fun ArkaLiquidGlassDialog(
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.12f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
                         ) {
                             TextButton(
                                 onClick = onDismissRequest,
