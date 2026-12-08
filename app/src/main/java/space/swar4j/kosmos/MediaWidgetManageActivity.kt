@@ -22,6 +22,7 @@ class MediaWidgetManageActivity : Activity() {
             AppWidgetManager.EXTRA_APPWIDGET_ID,
             AppWidgetManager.INVALID_APPWIDGET_ID
         )
+        animateWidgetPress()
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -81,6 +82,22 @@ class MediaWidgetManageActivity : Activity() {
 
         setContentView(ScrollView(this).apply { addView(root) })
         refresh()
+    }
+
+    private fun animateWidgetPress() {
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
+        val manager = AppWidgetManager.getInstance(this)
+        val pressed = android.widget.RemoteViews(packageName, R.layout.widget_media).apply {
+            setFloat(R.id.widget_media_root, "setScaleX", 0.95f)
+            setFloat(R.id.widget_media_root, "setScaleY", 0.95f)
+            setFloat(R.id.widget_media_root, "setAlpha", 0.72f)
+            setFloat(R.id.widget_media_image, "setAlpha", 0.72f)
+            setFloat(R.id.widget_media_placeholder, "setAlpha", 0.72f)
+        }
+        manager.partiallyUpdateAppWidget(widgetId, pressed)
+        android.os.Handler(mainLooper).postDelayed({
+            MediaWidgetProvider.refresh(this)
+        }, 150L)
     }
 
     private fun selectedFileName(): String? {
