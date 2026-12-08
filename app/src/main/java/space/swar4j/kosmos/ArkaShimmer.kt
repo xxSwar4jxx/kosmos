@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 @Composable
 fun Modifier.arkaShimmer(enabled: Boolean = true): Modifier {
     if (!enabled) return this
+    val shimmerColor = MaterialTheme.colorScheme.onSurface
     val transition = rememberInfiniteTransition(label = "arka-shimmer")
     val progress by transition.animateFloat(
         initialValue = -0.35f,
@@ -35,8 +36,8 @@ fun Modifier.arkaShimmer(enabled: Boolean = true): Modifier {
         val shine = Brush.linearGradient(
             colors = listOf(
                 Color.Transparent,
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.17f),
+                shimmerColor.copy(alpha = 0.10f),
+                shimmerColor.copy(alpha = 0.17f),
                 Color.Transparent
             ),
             start = Offset(size.width * progress - size.height * 0.35f, 0f),
