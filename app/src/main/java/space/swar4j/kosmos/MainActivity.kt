@@ -126,6 +126,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -162,7 +163,7 @@ class MainActivity : ComponentActivity() {
 
         val appSettings = getSharedPreferences("arka_settings", MODE_PRIVATE)
         setContent {
-            var themeMode by rememberSaveable { mutableStateOf(appSettings.getString("theme_mode", "default") ?: "default") }
+            var themeMode by rememberSaveable { mutableStateOf(if (appSettings.getString("theme_mode", "dark") == "light") "light" else "dark") }
             KosmosTheme(themeMode = themeMode) {
                 CompositionLocalProvider(LocalIndication provides ArkaPressIndication()) {
                     KosmosScreen(
@@ -194,29 +195,36 @@ private class ArkaPressIndication : IndicationNodeFactory {
 private class ArkaPressNode(
     private val interactionSource: InteractionSource
 ) : androidx.compose.ui.Modifier.Node(), DrawModifierNode {
-    private var isPressed by mutableStateOf(false)
+    private val scale = androidx.compose.animation.core.Animatable(1f)
+    private var animationJob: kotlinx.coroutines.Job? = null
 
     override fun onAttach() {
         coroutineScope.launch {
             interactionSource.interactions.collect { interaction ->
                 when (interaction) {
-                    is PressInteraction.Press -> isPressed = true
-                    is PressInteraction.Release, is PressInteraction.Cancel -> isPressed = false
+                    is PressInteraction.Press -> {
+                        animationJob?.cancel()
+                        animationJob = coroutineScope.launch {
+                            scale.animateTo(0.96f, animationSpec = tween(150))
+                        }
+                    }
+                    is PressInteraction.Release, is PressInteraction.Cancel -> {
+                        animationJob?.cancel()
+                        animationJob = coroutineScope.launch {
+                            scale.animateTo(1f, animationSpec = tween(150))
+                        }
+                    }
                 }
             }
         }
     }
 
     override fun ContentDrawScope.draw() {
-        if (isPressed) {
-            val pivot = Offset(size.width / 2f, size.height / 2f)
-            drawContext.transform.scale(0.95f, 0.95f, pivot)
-            drawContent()
-            drawRect(Color.Gray.copy(alpha = 0.30f))
-            drawContext.transform.scale(1f / 0.95f, 1f / 0.95f, pivot)
-        } else {
-            drawContent()
-        }
+        val pivot = Offset(size.width / 2f, size.height / 2f)
+        val value = scale.value
+        drawContext.transform.scale(value, value, pivot)
+        drawContent()
+        drawContext.transform.scale(1f / value, 1f / value, pivot)
     }
 }
 
@@ -535,7 +543,7 @@ private fun KosmosScreen(
         containerColor = Color.Transparent
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().background(if (themeMode == "default" || themeMode == "forest") Brush.verticalGradient(listOf(Color(0xFF04110B), Color(0xFF071B12), Color(0xFF0A2117), Color(0xFF040D09))) else Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background))).padding(padding).padding(horizontal = 20.dp)
+            modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.background))).padding(padding).padding(horizontal = 20.dp)
         ) {
             if (showSearchScreen) {
                 Spacer(Modifier.height(8.dp))
@@ -634,7 +642,7 @@ private fun KosmosScreen(
                                     SettingsDropdown(
                                         title = "Theme",
                                         selected = themeMode,
-                                        options = listOf("default" to "Default (Amber)", "light" to "Light", "dark" to "Dark", "forest" to "Forest", "system" to "Follow system"),
+                                        options = listOf("dark" to "Dark", "light" to "Light"),
                                         onSelected = onThemeModeChange
                                     )
                                 }
