@@ -1618,12 +1618,13 @@ private fun KosmosScreen(
                 modifier = Modifier
                     .clip(RoundedCornerShape(28.dp))
                     .arkaGlass(28.dp, 0.68f)
+                    .arkaShimmer()
                     .padding(horizontal = 34.dp, vertical = 30.dp)
             ) {
                 CircularProgressIndicator(
                     color = MaterialTheme.colorScheme.primary,
                     strokeWidth = 4.dp,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(48.dp).arkaShimmer()
                 )
                 Text(
                     "Processing" + ".".repeat(processingDots),
