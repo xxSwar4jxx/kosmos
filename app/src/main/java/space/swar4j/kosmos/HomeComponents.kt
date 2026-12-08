@@ -1,6 +1,7 @@
 package space.swar4j.kosmos
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,8 +51,10 @@ fun HomeActionCard(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
+    val pressSource = remember { MutableInteractionSource() }
     Card(
-        modifier = modifier.height(104.dp).arkaGlass(20.dp, 0.58f).clickable(enabled = enabled, onClick = onClick),
+        modifier = modifier.height(104.dp).arkaGlass(20.dp, 0.58f).arkaPressScale(pressSource)
+            .clickable(interactionSource = pressSource, indication = null, enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.24f), contentColor = MaterialTheme.colorScheme.onSurface)
     ) {
@@ -85,8 +88,10 @@ fun MiniWallpaperTile(
     var menuExpanded by remember { mutableStateOf(false) }
     var showRenameDialog by remember { mutableStateOf(false) }
     var renameText by remember { mutableStateOf(wallpaper.title) }
+    val pressSource = remember { MutableInteractionSource() }
     Card(
-        modifier = modifier.arkaGlass(20.dp, 0.60f).clickable(onClick = onClick),
+        modifier = modifier.arkaGlass(20.dp, 0.60f).arkaPressScale(pressSource)
+            .clickable(interactionSource = pressSource, indication = null, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f), contentColor = MaterialTheme.colorScheme.onSurface)
     ) {
@@ -134,8 +139,10 @@ fun PresetTile(
     onRemove: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val pressSource = remember { MutableInteractionSource() }
     Card(
-        modifier = Modifier.arkaGlass(20.dp, 0.60f).clickable(onClick = onApply),
+        modifier = Modifier.arkaGlass(20.dp, 0.60f).arkaPressScale(pressSource)
+            .clickable(interactionSource = pressSource, indication = null, onClick = onApply),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f))
     ) {
