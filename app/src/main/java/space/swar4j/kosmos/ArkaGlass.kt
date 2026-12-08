@@ -27,16 +27,6 @@ fun Modifier.arkaGlass(
     return this
         .shadow(18.dp, shape, clip = false, ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
         .clip(shape)
-        .background(
-            Brush.verticalGradient(
-                listOf(
-                    MaterialTheme.colorScheme.surface.copy(alpha = fillAlpha + 0.12f),
-                    MaterialTheme.colorScheme.surface.copy(alpha = fillAlpha * 0.72f),
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = fillAlpha * 0.58f)
-                )
-            ),
-            shape
-        )
         .border(
             BorderStroke(
                 1.dp,
