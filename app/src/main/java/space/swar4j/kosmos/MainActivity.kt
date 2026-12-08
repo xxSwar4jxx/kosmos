@@ -535,7 +535,7 @@ private fun KosmosScreen(
         containerColor = Color.Transparent
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().background(if (themeMode == "default") Brush.verticalGradient(listOf(Color(0xFF100B1B), Color(0xFF21101D), Color(0xFF39200F), Color(0xFF090A0D))) else Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background))).padding(padding).padding(horizontal = 20.dp)
+            modifier = Modifier.fillMaxSize().background(if (themeMode == "default" || themeMode == "forest") Brush.verticalGradient(listOf(Color(0xFF04110B), Color(0xFF071B12), Color(0xFF0A2117), Color(0xFF040D09))) else Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background))).padding(padding).padding(horizontal = 20.dp)
         ) {
             if (showSearchScreen) {
                 Spacer(Modifier.height(8.dp))
@@ -567,7 +567,7 @@ private fun KosmosScreen(
             } else {
                 Spacer(Modifier.height(12.dp))
                 Box(
-                    modifier = Modifier.fillMaxWidth().height(80.dp),
+                    modifier = Modifier.fillMaxWidth().height(68.dp),
                     contentAlignment = Alignment.CenterEnd
                 ) {
                     Image(
@@ -2025,7 +2025,7 @@ private fun ArkaLiquidGlassDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.22f))
+                .background(Color(0xFF020906).copy(alpha = 0.58f))
                 .clickable(onClick = onDismissRequest),
             contentAlignment = Alignment.Center
         ) {
@@ -2039,7 +2039,7 @@ private fun ArkaLiquidGlassDialog(
                 shadowElevation = 20.dp
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Row(
