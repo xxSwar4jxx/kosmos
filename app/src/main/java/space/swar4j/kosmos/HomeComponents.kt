@@ -51,9 +51,10 @@ fun HomeActionCard(
     onClick: () -> Unit
 ) {
     Card(
-        modifier = modifier.height(142.dp).clickable(enabled = enabled, onClick = onClick),
+        modifier = modifier.height(104.dp).clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.76f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.32f))
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(12.dp),
@@ -61,7 +62,7 @@ fun HomeActionCard(
             horizontalAlignment = Alignment.Start
         ) {
             Box(
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier.size(36.dp),
                 contentAlignment = Alignment.Center
             ) { icon() }
             Text(title, style = MaterialTheme.typography.labelLarge,
@@ -88,7 +89,8 @@ fun MiniWallpaperTile(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.30f))
     ) {
         Column {
             Box {
