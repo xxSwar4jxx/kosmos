@@ -602,19 +602,6 @@ private fun KosmosScreen(
                         )
                     )
                     IconButton(
-                        onClick = { tab = "Settings"; settingsSection = "General" },
-                        modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp).size(56.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.28f))
-                    ) {
-                        Icon(
-                            Icons.Outlined.Settings,
-                            contentDescription = "Settings",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                    IconButton(
                         onClick = { showSearchScreen = true; tab = "Search" },
                         modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(56.dp)
                             .clip(CircleShape)
@@ -1239,7 +1226,7 @@ private fun KosmosScreen(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    listOf("Home", "Library", "Discover", "Presets").forEach { destination ->
+                    listOf("Home", "Library", "Discover", "Settings").forEach { destination ->
                         val selected = tab == destination
                         Column(
                             modifier = Modifier
@@ -1258,7 +1245,7 @@ private fun KosmosScreen(
                                     "Home" -> "⌂"
                                     "Library" -> "▦"
                                     "Discover" -> "⌕"
-                                    "Presets" -> "✧"
+                                    "Settings" -> "⚙"
                                     else -> "•"
                                 },
                                 color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2098,20 +2085,32 @@ private fun ArkaLiquidGlassDialog(
             dismissOnClickOutside = true
         )
     ) {
+        val dialogView = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.SideEffect {
+            val dialogWindow = (dialogView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && dialogWindow != null) {
+                dialogWindow.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                dialogWindow.setBackgroundDrawableResource(android.R.color.transparent)
+                dialogWindow.attributes = dialogWindow.attributes.apply {
+                    blurBehindRadius = 42
+                    dimAmount = 0.42f
+                }
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.58f))
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.34f))
                 .clickable(onClick = onDismissRequest),
             contentAlignment = Alignment.Center
         ) {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth(0.90f)
-                    .arkaGlass(30.dp, 0.72f)
+                    .arkaGlass(30.dp, 0.84f)
                     .clickable(onClick = {}),
                 shape = RoundedCornerShape(30.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.58f),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 shadowElevation = 28.dp
             ) {
