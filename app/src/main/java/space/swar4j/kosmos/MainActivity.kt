@@ -186,6 +186,7 @@ private fun KosmosScreen(
     var availableUpdate by remember { mutableStateOf<ArkaUpdate?>(null) }
     var updateDialogVisible by remember { mutableStateOf(false) }
     var experimentalWarningVisible by remember { mutableStateOf(false) }
+    var processingDots by remember { mutableIntStateOf(0) }
     var isCheckingUpdates by remember { mutableStateOf(false) }
     var isDownloadingUpdate by remember { mutableStateOf(false) }
     var dismissedUpdateBuild by remember { mutableIntStateOf(-1) }
@@ -1293,8 +1294,11 @@ private fun KosmosScreen(
     }
 
     fun startUpdateDownload(update: ArkaUpdate) {
+        if (isDownloadingUpdate) return
+        // Set this synchronously so the blocking overlay appears on the very
+        // next frame, before the download manager is enqueued.
+        isDownloadingUpdate = true
         scope.launch {
-            isDownloadingUpdate = true
             try {
                 ArkaUpdateManager.downloadAndInstall(context, update)
             } catch (error: Exception) {
@@ -1312,20 +1316,20 @@ private fun KosmosScreen(
                 "Update Available",
                 fontSize = 21.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF123E50)
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 "A new version of Arka is available. Would you like to update now?",
                 fontSize = 14.sp,
-                color = Color(0xFF245365)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(10.dp))
             Text(
                 update.displayVersion + if (update.isPrerelease) " • EXPERIMENTAL" else " • STABLE",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = if (update.isPrerelease) Color(0xFF9A4B18) else Color(0xFF176B58)
+                color = if (update.isPrerelease) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
             )
             if (update.releaseNotes.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
@@ -1348,8 +1352,8 @@ private fun KosmosScreen(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF078DF2),
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     ),
                     contentPadding = PaddingValues(vertical = 11.dp)
                 ) { Text(if (isDownloadingUpdate) "Downloading…" else "Update") }
@@ -1361,8 +1365,8 @@ private fun KosmosScreen(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.White.copy(alpha = 0.42f),
-                        contentColor = Color(0xFF16495B)
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     ),
                     contentPadding = PaddingValues(vertical = 11.dp)
                 ) { Text("Later") }
@@ -1373,7 +1377,7 @@ private fun KosmosScreen(
                     updateDialogVisible = false
                 },
                 modifier = Modifier.align(Alignment.End)
-            ) { Text("Skip version", color = Color(0xFF245365)) }
+            ) { Text("Skip version", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 
@@ -1414,11 +1418,59 @@ private fun KosmosScreen(
                 modifier = Modifier.fillMaxWidth(0.72f).align(Alignment.CenterHorizontally),
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF078DF2),
-                    contentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
                 contentPadding = PaddingValues(vertical = 12.dp)
             ) { Text("Continue") }
+        }
+    }
+
+    LaunchedEffect(isDownloadingUpdate) {
+        if (isDownloadingUpdate) {
+            processingDots = 0
+            while (isDownloadingUpdate) {
+                delay(450)
+                processingDots = (processingDots + 1) % 4
+            }
+        } else {
+            processingDots = 0
+        }
+    }
+
+    if (isDownloadingUpdate) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(1000f)
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.62f))
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null,
+                    onClick = { /* Intentionally consume taps while preparing the installer. */ }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
+                    .padding(horizontal = 34.dp, vertical = 30.dp)
+            ) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.primary,
+                    strokeWidth = 4.dp,
+                    modifier = Modifier.size(48.dp)
+                )
+                Text(
+                    "Processing" + ".".repeat(processingDots),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
     }
 
@@ -1883,8 +1935,8 @@ private fun ArkaLiquidGlassDialog(
                     .fillMaxWidth(0.86f)
                     .clickable(onClick = {}),
                 shape = RoundedCornerShape(30.dp),
-                color = Color(0xFFB8E6E7).copy(alpha = 0.88f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.48f)),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
                 shadowElevation = 20.dp
             ) {
                 Column(
@@ -1897,7 +1949,7 @@ private fun ArkaLiquidGlassDialog(
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.38f)
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f)
                         ) {
                             TextButton(
                                 onClick = onDismissRequest,
@@ -1907,7 +1959,7 @@ private fun ArkaLiquidGlassDialog(
                                     "×",
                                     fontSize = 21.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = Color(0xFF16495B)
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
