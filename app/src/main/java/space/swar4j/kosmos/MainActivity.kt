@@ -541,7 +541,8 @@ private fun KosmosScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = Color.Transparent
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.background))).padding(padding).padding(horizontal = 20.dp)
@@ -578,7 +579,7 @@ private fun KosmosScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(82.dp)
+                        .height(68.dp)
                         .arkaGlass(24.dp, 0.58f)
                         .clip(RoundedCornerShape(24.dp)),
                     contentAlignment = Alignment.Center
@@ -590,8 +591,15 @@ private fun KosmosScreen(
                         contentScale = ContentScale.Crop
                     )
                     Box(
-                        Modifier.fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.10f))
+                        Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+                                    Color.Transparent,
+                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.12f)
+                                )
+                            )
+                        )
                     )
                     IconButton(
                         onClick = { tab = "Settings"; settingsSection = "General" },
