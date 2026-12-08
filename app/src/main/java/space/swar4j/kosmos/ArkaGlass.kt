@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Theme-aware liquid-glass treatment. Uses the active theme's own palette,
- * so the glass tint follows Amber, Light, Dark, Forest, or System.
+ * so the glass tint follows the active Dark or Light appearance.
  */
 @Composable
 fun Modifier.arkaGlass(
