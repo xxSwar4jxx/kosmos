@@ -1291,7 +1291,7 @@ private fun KosmosScreen(
 
     if (!showApplyDialog) selectedWallpaper?.let { wallpaper ->
         Dialog(onDismissRequest = { selectedWallpaper = null; showApplyDialog = false; deleteAfterApply = false }) {
-            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface) {
+            Surface(modifier = Modifier.arkaGlass(26.dp, 0.62f), shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.20f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)), shadowElevation = 18.dp) {
                 Column(Modifier.padding(16.dp)) {
                     AsyncImage(
                         model = wallpaper.thumbnail,
@@ -1555,7 +1555,7 @@ private fun KosmosScreen(
                 verticalArrangement = Arrangement.spacedBy(18.dp),
                 modifier = Modifier
                     .clip(RoundedCornerShape(28.dp))
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
+                    .arkaGlass(28.dp, 0.68f)
                     .padding(horizontal = 34.dp, vertical = 30.dp)
             ) {
                 CircularProgressIndicator(
@@ -1703,9 +1703,11 @@ private fun WallpaperTile(
     var renameText by remember(wallpaper.file.name) { mutableStateOf(wallpaper.title) }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        modifier = Modifier.fillMaxWidth().arkaGlass(20.dp, 0.60f),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
             Box {
@@ -1800,8 +1802,11 @@ private fun OnlineSearchTile(
     }
 
     Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        modifier = Modifier.arkaGlass(20.dp, 0.60f),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(Modifier.padding(9.dp)) {
             Box {
@@ -2025,7 +2030,7 @@ private fun ArkaLiquidGlassDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF020906).copy(alpha = 0.58f))
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.58f))
                 .clickable(onClick = onDismissRequest),
             contentAlignment = Alignment.Center
         ) {
@@ -2034,9 +2039,9 @@ private fun ArkaLiquidGlassDialog(
                     .fillMaxWidth(0.88f)
                     .clickable(onClick = {}),
                 shape = RoundedCornerShape(30.dp),
-                color = Color(0xF20A1510),
-                border = BorderStroke(1.dp, Color(0xFFB8E8C3).copy(alpha = 0.30f)),
-                shadowElevation = 20.dp
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.24f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)),
+                shadowElevation = 22.dp
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
