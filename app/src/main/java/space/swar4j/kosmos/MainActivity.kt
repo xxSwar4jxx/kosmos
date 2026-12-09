@@ -1421,73 +1421,146 @@ private fun KosmosScreen(
 
     if (updateDialogVisible && availableUpdate != null) {
         val update = availableUpdate!!
+        val releaseKind = if (update.isPrerelease) "PRE-RELEASE" else "STABLE RELEASE"
         ArkaLiquidGlassDialog(onDismissRequest = { updateDialogVisible = false }) {
-            Text(
-                "Update ready",
-                fontSize = 21.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "A fresh version is ready. Review what changed, then choose when to install it.",
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                update.displayVersion + if (update.isPrerelease) " • EXPERIMENTAL" else " • STABLE",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (update.isPrerelease) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-            )
-            if (update.releaseNotes.isNotBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    update.releaseNotes,
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 5
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.size(48.dp),
+                    shape = RoundedCornerShape(15.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Outlined.FileDownload,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(25.dp)
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        "Software update",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        "A new version of Arka is available",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             Spacer(Modifier.height(18.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = {
-                        updateDialogVisible = false
-                        if (update.isPrerelease) experimentalWarningVisible = true
-                        else startUpdateDownload(update)
-                    },
-                    enabled = !isDownloadingUpdate,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    contentPadding = PaddingValues(vertical = 11.dp)
-                ) { Text(if (isDownloadingUpdate) "Downloading…" else "Update") }
-                Button(
-                    onClick = {
-                        dismissedUpdateBuild = update.buildNumber
-                        updateDialogVisible = false
-                    },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    contentPadding = PaddingValues(vertical = 11.dp)
-                ) { Text("Later") }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.46f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 13.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                update.displayVersion,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                "Build ${update.buildNumber}",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(7.dp),
+                            color = if (update.isPrerelease) MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+                                else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                        ) {
+                            Text(
+                                releaseKind,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.7.sp,
+                                color = if (update.isPrerelease) MaterialTheme.colorScheme.error
+                                    else MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                    if (update.releaseNotes.isNotBlank()) {
+                        androidx.compose.material3.HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.20f)
+                        )
+                        Text(
+                            "RELEASE NOTES",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            update.releaseNotes,
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 6,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
-            TextButton(
+            Spacer(Modifier.height(18.dp))
+            Button(
                 onClick = {
+                    updateDialogVisible = false
+                    if (update.isPrerelease) experimentalWarningVisible = true
+                    else startUpdateDownload(update)
+                },
+                enabled = !isDownloadingUpdate,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(13.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                contentPadding = PaddingValues(vertical = 13.dp)
+            ) {
+                Text(
+                    if (isDownloadingUpdate) "Preparing update…" else "Download and install",
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                TextButton(onClick = {
                     settings.edit { putInt("skipped_update_build", update.buildNumber) }
                     updateDialogVisible = false
-                },
-                modifier = Modifier.align(Alignment.End)
-            ) { Text("Skip version", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }) {
+                    Text("Skip this version", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                TextButton(onClick = {
+                    dismissedUpdateBuild = update.buildNumber
+                    updateDialogVisible = false
+                }) {
+                    Text("Later", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
     }
 
