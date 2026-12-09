@@ -1758,7 +1758,7 @@ private fun WallpaperTile(
         modifier = Modifier.fillMaxWidth().arkaGlass(20.dp, 0.60f).arkaPressScale(pressSource)
             .clickable(interactionSource = pressSource, indication = null, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f), contentColor = MaterialTheme.colorScheme.onSurface),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
@@ -1858,7 +1858,7 @@ private fun OnlineSearchTile(
         modifier = Modifier.arkaGlass(20.dp, 0.60f).arkaPressScale(pressSource)
             .clickable(interactionSource = pressSource, indication = null, onClick = onUseAsWallpaper),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f), contentColor = MaterialTheme.colorScheme.onSurface),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(Modifier.padding(9.dp)) {
@@ -1955,7 +1955,7 @@ private fun CatalogueTile(
         modifier = Modifier.arkaGlass(20.dp, 0.60f).arkaPressScale(pressSource)
             .clickable(interactionSource = pressSource, indication = null, onClick = onDownload),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f), contentColor = MaterialTheme.colorScheme.onSurface),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -2037,7 +2037,7 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
     Card(
         modifier = Modifier.fillMaxWidth().arkaGlass(20.dp, 0.60f),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f), contentColor = MaterialTheme.colorScheme.onSurface),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
