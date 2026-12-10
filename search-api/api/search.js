@@ -172,6 +172,100 @@ async function searchDanbooru(query, page) {
   });
 }
 
+
+async function searchAniList(query) {
+  const animeSearch = query.replace(
+    /\\b(wallpapers?|backgrounds?|images?|pictures?|photos?|4k|uhd|hd|anime|illustration|art)\\b/gi,
+    " "
+  ).replace(/\\s+/g, " ").trim() || query;
+
+  const mediaQuery = `query ($search: String) {
+    Page(perPage: 10) {
+      media(search: $search, type: ANIME, isAdult: false) {
+        title { romaji english }
+        characters(perPage: 8, sort: ROLE) {
+          nodes { name { full } image { large } }
+        }
+      }
+    }
+  }`;
+  const characterQuery = `query ($search: String) {
+    Page(perPage: 10) {
+      characters(search: $search) {
+        nodes {
+          name { full }
+          image { large }
+          media(perPage: 5) { nodes { title { romaji english } } }
+        }
+      }
+    }
+  }`;
+
+  async function execute(queryText) {
+    const response = await fetch("https://graphql.anilist.co", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json", "user-agent": USER_AGENT },
+      body: JSON.stringify({ query: queryText, variables: { search: animeSearch } }),
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS)
+    });
+    if (!response.ok) throw new Error(`AniList returned HTTP ${response.status}`);
+    return response.json();
+  }
+
+  const [mediaRoot, characterRoot] = await Promise.all([
+    execute(mediaQuery), execute(characterQuery)
+  ]);
+  const results = new Map();
+
+  for (const media of mediaRoot.data?.Page?.media ?? []) {
+    const title = media.title?.romaji || media.title?.english || "";
+    for (const character of media.characters?.nodes ?? []) {
+      const name = cleanText(character.name?.full, 100);
+      const image = character.image?.large || "";
+      if (!name || !secureImageUrl(image)) continue;
+      results.set(name.toLowerCase(), {
+        id: `anilist-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+        title: title ? `${name} • ${title}` : name,
+        previewUrl: image,
+        downloadUrl: image,
+        fileExtension: "jpg",
+        creator: "AniList character artwork",
+        license: "See original AniList source",
+        source: "AniList",
+        sourceUrl: "https://anilist.co/",
+        width: 0,
+        height: 0,
+        tags: [name, title].filter(Boolean),
+        description: ""
+      });
+    }
+  }
+
+  for (const character of characterRoot.data?.Page?.characters?.nodes ?? []) {
+    const name = cleanText(character.name?.full, 100);
+    const image = character.image?.large || "";
+    if (!name || !secureImageUrl(image)) continue;
+    const title = character.media?.nodes?.[0]?.title;
+    const series = title?.romaji || title?.english || "";
+    results.set(name.toLowerCase(), {
+      id: `anilist-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+      title: series ? `${name} • ${series}` : name,
+      previewUrl: image,
+      downloadUrl: image,
+      fileExtension: "jpg",
+      creator: "AniList character artwork",
+      license: "See original AniList source",
+      source: "AniList",
+      sourceUrl: "https://anilist.co/",
+      width: 0,
+      height: 0,
+      tags: [name, series].filter(Boolean),
+      description: ""
+    });
+  }
+  return [...results.values()].slice(0, 20);
+}
+
 function isAnimeQuery(query) {
   return /\b(anime|manga|waifu|husbando|cosplay|anime character)\b/i.test(query);
 }
@@ -196,6 +290,7 @@ export default async function handler(req, res) {
   if (tokenize(query).length === 0) return json(res, 400, { error: "Query must contain searchable words." });
 
   const providers = [
+    ["anilist", () => searchAniList(query)],
     ["openverse", () => searchOpenverse(query, page)],
     ["wikimedia", () => searchWikimedia(query, page)]
   ];
@@ -222,7 +317,8 @@ export default async function handler(req, res) {
     });
   }
 
-  const ranked = rankAndDedupe(results, query, 40);
+  const aniListResults = results.filter((result) => result.source === "AniList");
+  const ranked = rankAndDedupe(aniListResults.length ? aniListResults : results, query, 40);
   return json(res, 200, {
     query,
     page,
