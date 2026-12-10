@@ -13,7 +13,8 @@ const PROVIDER_TIMEOUT_MS = 7500;
 const USER_AGENT = "ArkaSearchCore/0.1 (wallpaper search; https://github.com/xxSwar4jxx/kosmos)";
 
 function json(res, status, body) {
-  return res.status(status).setHeader("content-type", JSON_HEADERS["content-type"]).setHeader("access-control-allow-origin", "*").setHeader("access-control-allow-methods", "POST, OPTIONS").setHeader("access-control-allow-headers", "content-type").setHeader("cache-control", JSON_HEADERS["cache-control"]).json(body);
+  for (const [name, value] of Object.entries(JSON_HEADERS)) res.setHeader(name, value);
+  return res.status(status).json(body);
 }
 
 function secureImageUrl(value) {
@@ -61,7 +62,8 @@ async function searchOpenverse(query, page) {
   return (data.results ?? []).flatMap((item) => {
     const id = String(item.id ?? "");
     const title = cleanText(item.title || query, 120);
-    const ext = extensionFrom(item.mimetype || item.filetype || new URL(item.url).pathname.split(".").pop());
+    const fallbackExt = (() => { try { return new URL(item.url).pathname.split(".").pop(); } catch { return ""; } })();
+    const ext = extensionFrom(item.mimetype || item.filetype || fallbackExt);
     const previewUrl = String(item.thumbnail ?? "").replace(/^http:\/\//i, "https://");
     if (!id || !IMAGE_TYPES.has(ext) || !secureImageUrl(previewUrl)) return [];
 
@@ -105,7 +107,9 @@ async function searchWikimedia(query, page) {
     if (!info) return [];
     const previewUrl = info.thumburl || info.url || "";
     const downloadUrl = info.url || "";
-    const ext = extensionFrom(new URL(downloadUrl).pathname.split(".").pop());
+    let pathExt = "";
+    try { pathExt = new URL(downloadUrl).pathname.split(".").pop(); } catch { return []; }
+    const ext = extensionFrom(pathExt);
     if (!IMAGE_TYPES.has(ext) || !secureImageUrl(previewUrl) || !secureImageUrl(downloadUrl)) return [];
 
     const metadata = info.extmetadata ?? {};
@@ -138,7 +142,8 @@ async function searchDanbooru(query, page) {
     .join(" ");
 
   if (!normalized) return [];
-  const tags = `${normalized} rating:s -cosplay -photo -photorealistic -realistic -3d -irl`;
+  const cosplayFilter = /\\bcosplay\\b/i.test(query) ? "" : " -cosplay";
+  const tags = `${normalized} rating:s${cosplayFilter} -photo -photorealistic -realistic -3d -irl`;
   const params = new URLSearchParams({ limit: "20", page: String(page), tags });
   const data = await fetchJson(`https://danbooru.donmai.us/posts.json?${params}`, "https://danbooru.donmai.us/");
 
