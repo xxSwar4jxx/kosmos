@@ -585,7 +585,7 @@ private fun KosmosScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.arka_banner),
+                        painter = painterResource(if (themeMode == "light") R.drawable.arka_banner_light else R.drawable.arka_banner),
                         contentDescription = "Arka by ZeroTech",
                         modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)),
                         contentScale = ContentScale.Crop
