@@ -1,10 +1,13 @@
 package space.swar4j.kosmos
 
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.LocaleList
 import android.view.View
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -190,6 +193,10 @@ fun ArkaLocaleProvider(
     content: @Composable () -> Unit
 ) {
     val baseContext = LocalContext.current
+    val activityResultRegistryOwner = LocalActivityResultRegistryOwner.current
+        ?: generateSequence(baseContext) { (it as? ContextWrapper)?.baseContext }
+            .filterIsInstance<ActivityResultRegistryOwner>()
+            .firstOrNull()
     val baseConfig = LocalConfiguration.current
     val effectiveTag = ArkaLocaleManager.resolveSupportedTag(languageTag)
 
@@ -211,7 +218,15 @@ fun ArkaLocaleProvider(
         LocalContext provides localizedContext,
         LocalResources provides localizedContext.resources,
         LocalConfiguration provides localizedConfig,
-        LocalLayoutDirection provides layoutDirection,
-        content = content
-    )
+        LocalLayoutDirection provides layoutDirection
+    ) {
+        if (activityResultRegistryOwner != null) {
+            CompositionLocalProvider(
+                LocalActivityResultRegistryOwner provides activityResultRegistryOwner,
+                content = content
+            )
+        } else {
+            content()
+        }
+    }
 }
