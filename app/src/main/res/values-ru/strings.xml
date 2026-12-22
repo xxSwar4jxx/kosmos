@@ -248,6 +248,17 @@
     <string name="widget_media_open_failed">Не удалось открыть медиа</string>
     <string name="widget_video_too_large">Видео должно быть не больше 10 МБ</string>
     <string name="widget_apply_preset_failed">Не удалось применить пресет</string>
+    <string name="widget_edit_crop">Кадрирование</string>
+    <string name="widget_crop_ratio_hint">Пропорции виджета %1$s</string>
+    <string name="widget_crop_reset">Сброс</string>
+    <string name="widget_crop_play">Воспроизвести</string>
+    <string name="widget_crop_pause">Пауза</string>
+    <string name="widget_crop_mute">Без звука</string>
+    <string name="widget_crop_unmute">Включить звук</string>
+    <string name="widget_live_preview">Предпросмотр виджета</string>
+    <string name="widget_crop_gestures_hint">Перетаскивайте для сдвига, сводите пальцы или используйте ползунок для зума.</string>
+    <string name="widget_crop_confirm">Применить кадрирование</string>
+    <string name="widget_crop_saved">Кадрирование обновлено</string>
     <string name="notif_widget_channel">Видеовиджеты Arka</string>
     <string name="notif_widget_title">Видеовиджет Arka</string>
     <string name="notif_widget_text">Воспроизведение видеовиджета</string>

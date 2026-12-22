@@ -51,6 +51,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Crop
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Settings
@@ -63,6 +64,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -275,6 +277,16 @@ class MediaWidgetProvider : AppWidgetProvider() {
         ids.forEach { update(context, manager, it) }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, manager, appWidgetId, newOptions)
+        update(context, manager, appWidgetId)
+    }
+
     companion object {
         fun update(context: Context, manager: AppWidgetManager, id: Int) {
             val prefs = context.getSharedPreferences("arka_media_widgets", Context.MODE_PRIVATE)
@@ -311,6 +323,8 @@ class MediaWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_media_image, View.GONE)
                 views.setViewVisibility(R.id.widget_media_placeholder, View.VISIBLE)
             } else {
+                val targetAspect = PhotoFrameCropStore.getWidgetAspectRatio(context, manager, id)
+                val crop = PhotoFrameCropStore.loadForWidget(context, id)
                 views.setViewVisibility(R.id.widget_media_placeholder, View.GONE)
                 views.setViewVisibility(R.id.widget_media_image, View.VISIBLE)
                 if (selectedFile.extension.equals("mp4", true)) {
@@ -319,41 +333,29 @@ class MediaWidgetProvider : AppWidgetProvider() {
                         try {
                             retriever.setDataSource(selectedFile.absolutePath)
                             retriever.getFrameAtTime(0)?.let { frame ->
-                                val scale = minOf(1f, 480f / maxOf(frame.width, frame.height))
-                                val display = if (scale < 1f) Bitmap.createScaledBitmap(
-                                    frame,
-                                    (frame.width * scale).toInt().coerceAtLeast(1),
-                                    (frame.height * scale).toInt().coerceAtLeast(1),
-                                    true
-                                ).also { frame.recycle() } else frame
+                                val display = PhotoFrameCropStore.cropFrameBitmap(
+                                    source = frame,
+                                    targetAspectRatio = targetAspect,
+                                    crop = crop,
+                                    maxOutputDimension = PhotoFrameCropStore.MAX_VIDEO_OUTPUT_PX
+                                )
                                 views.setImageViewBitmap(R.id.widget_media_image, display)
+                                if (display !== frame) {
+                                    frame.recycle()
+                                }
                             }
                         } finally {
                             runCatching { retriever.release() }
                         }
                     }
                 } else {
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeFile(selectedFile.absolutePath, bounds)
-                    if (bounds.outWidth > 0 && bounds.outHeight > 0) {
-                        var sampleSize = 1
-                        while (maxOf(bounds.outWidth / sampleSize, bounds.outHeight / sampleSize) > 480) {
-                            sampleSize *= 2
-                        }
-                        val decoded = BitmapFactory.decodeFile(
-                            selectedFile.absolutePath,
-                            BitmapFactory.Options().apply { inSampleSize = sampleSize }
-                        )
-                        if (decoded != null) {
-                            val scale = minOf(1f, 480f / maxOf(decoded.width, decoded.height))
-                            val display = if (scale < 1f) Bitmap.createScaledBitmap(
-                                decoded,
-                                (decoded.width * scale).toInt().coerceAtLeast(1),
-                                (decoded.height * scale).toInt().coerceAtLeast(1),
-                                true
-                            ).also { decoded.recycle() } else decoded
-                            views.setImageViewBitmap(R.id.widget_media_image, display)
-                        }
+                    PhotoFrameCropStore.decodeCroppedPhoto(
+                        file = selectedFile,
+                        targetAspectRatio = targetAspect,
+                        crop = crop,
+                        maxOutputDimension = PhotoFrameCropStore.MAX_STATIC_OUTPUT_PX
+                    )?.let { display ->
+                        views.setImageViewBitmap(R.id.widget_media_image, display)
                     }
                 }
             }
@@ -527,6 +529,9 @@ class MediaWidgetConfigureActivity : ComponentActivity() {
     private val fpsOptions = listOf(8, 12, 16, 24, 30)
     private var selectedFpsState by mutableIntStateOf(12)
     private var currentFileState by mutableStateOf<File?>(null)
+    private var cropState by mutableStateOf(PhotoFrameCrop())
+    private var widgetAspectState by mutableFloatStateOf(PhotoFrameCropMath.DEFAULT_ASPECT_RATIO)
+    private var showCropEditor by mutableStateOf(false)
 
     private val mediaPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) handlePickedMedia(uri)
@@ -617,23 +622,37 @@ class MediaWidgetConfigureActivity : ComponentActivity() {
                                 ) {
                                     val file = currentFileState
                                     val isVideo = file?.extension?.equals("mp4", true) == true
+                                    val currentCrop = cropState
+                                    val widgetAspect = widgetAspectState
                                     var videoPreview by remember(file?.absolutePath, file?.lastModified()) {
                                         mutableStateOf<Bitmap?>(null)
                                     }
+                                    var mediaDimensions by remember(file?.absolutePath, file?.lastModified()) {
+                                        mutableStateOf<Pair<Int, Int>?>(null)
+                                    }
                                     LaunchedEffect(file?.absolutePath, file?.lastModified(), isVideo) {
-                                        if (file != null && isVideo) {
-                                            videoPreview = withContext(Dispatchers.IO) {
-                                                runCatching {
-                                                    val retriever = MediaMetadataRetriever()
-                                                    try {
-                                                        retriever.setDataSource(file.absolutePath)
-                                                        retriever.getFrameAtTime(0)
-                                                    } finally {
-                                                        runCatching { retriever.release() }
-                                                    }
-                                                }.getOrNull()
+                                        if (file != null) {
+                                            val info = withContext(Dispatchers.IO) {
+                                                val dims = PhotoFrameCropStore.readMediaDimensions(file)
+                                                val thumb = if (isVideo) {
+                                                    runCatching {
+                                                        val retriever = MediaMetadataRetriever()
+                                                        try {
+                                                            retriever.setDataSource(file.absolutePath)
+                                                            retriever.getFrameAtTime(0)
+                                                        } finally {
+                                                            runCatching { retriever.release() }
+                                                        }
+                                                    }.getOrNull()
+                                                } else {
+                                                    null
+                                                }
+                                                dims to thumb
                                             }
+                                            mediaDimensions = info.first
+                                            videoPreview = info.second
                                         } else {
+                                            mediaDimensions = null
                                             videoPreview = null
                                         }
                                     }
@@ -653,45 +672,44 @@ class MediaWidgetConfigureActivity : ComponentActivity() {
                                                 .background(Color.Black),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            if (file != null && !isVideo) {
-                                                AsyncImage(
-                                                    model = file,
-                                                    contentDescription = file.name,
-                                                    modifier = Modifier.fillMaxSize(),
-                                                    contentScale = ContentScale.Crop,
-                                                    alpha = 1f,
-                                                    colorFilter = null
+                                            if (file != null && (!isVideo || videoPreview != null)) {
+                                                val clampedAspect = widgetAspect.coerceIn(0.6f, 2.5f)
+                                                CroppedMediaPreview(
+                                                    file = file,
+                                                    isVideo = isVideo,
+                                                    videoPreview = videoPreview,
+                                                    mediaDimensions = mediaDimensions,
+                                                    crop = currentCrop,
+                                                    cornerRadius = GlassRadii.InnerMedia,
+                                                    modifier = if (clampedAspect >= 1.35f) {
+                                                        Modifier
+                                                            .fillMaxWidth()
+                                                            .aspectRatio(clampedAspect)
+                                                    } else {
+                                                        Modifier
+                                                            .fillMaxSize()
+                                                            .padding(vertical = 2.dp)
+                                                            .aspectRatio(clampedAspect, matchHeightConstraintsFirst = true)
+                                                    }
                                                 )
                                             } else if (file != null && isVideo) {
-                                                val frame = videoPreview
-                                                if (frame != null) {
-                                                    Image(
-                                                        bitmap = frame.asImageBitmap(),
-                                                        contentDescription = file.nameWithoutExtension,
-                                                        modifier = Modifier.fillMaxSize(),
-                                                        contentScale = ContentScale.Crop,
-                                                        alpha = 1f,
-                                                        colorFilter = null
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.PlayCircle,
+                                                        contentDescription = null,
+                                                        tint = palette.accent,
+                                                        modifier = Modifier.size(48.dp)
                                                     )
-                                                } else {
-                                                    Column(
-                                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = Icons.Outlined.PlayCircle,
-                                                            contentDescription = null,
-                                                            tint = palette.accent,
-                                                            modifier = Modifier.size(48.dp)
-                                                        )
-                                                        Text(
-                                                            text = file.nameWithoutExtension,
-                                                            style = MaterialTheme.typography.titleSmall,
-                                                            color = Color.White,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis
-                                                        )
-                                                    }
+                                                    Text(
+                                                        text = file.nameWithoutExtension,
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        color = Color.White,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
                                                 }
                                             } else {
                                                 Column(
@@ -729,6 +747,16 @@ class MediaWidgetConfigureActivity : ComponentActivity() {
                                         modifier = Modifier.fillMaxWidth(),
                                         onClick = { mediaPicker.launch(arrayOf("image/*", "video/mp4")) }
                                     )
+
+                                    if (file != null) {
+                                        GlassButton(
+                                            text = stringResource(R.string.widget_edit_crop),
+                                            leadingIcon = Icons.Outlined.Crop,
+                                            primary = false,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            onClick = { showCropEditor = true }
+                                        )
+                                    }
 
                                     GlassCard(
                                         shape = RoundedCornerShape(GlassRadii.Card),
@@ -797,6 +825,21 @@ class MediaWidgetConfigureActivity : ComponentActivity() {
                                     )
                                 }
                             }
+
+                            if (showCropEditor && currentFileState != null) {
+                                val editorFile = currentFileState!!
+                                PhotoFrameCropEditorDialog(
+                                    file = editorFile,
+                                    isVideo = editorFile.extension.equals("mp4", true),
+                                    initialCrop = cropState,
+                                    targetAspectRatio = widgetAspectState,
+                                    onDismiss = { showCropEditor = false },
+                                    onConfirm = { updatedCrop ->
+                                        saveCrop(updatedCrop)
+                                        showCropEditor = false
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -807,6 +850,27 @@ class MediaWidgetConfigureActivity : ComponentActivity() {
     private fun refreshCurrentFile() {
         val currentName = getSharedPreferences("arka_media_widgets", MODE_PRIVATE).getString("media_$widgetId", null)
         currentFileState = currentName?.let { File(File(filesDir, "widget_media"), it) }?.takeIf { it.isFile }
+        widgetAspectState = PhotoFrameCropStore.getWidgetAspectRatio(this, widgetId = widgetId)
+        cropState = PhotoFrameCropStore.loadForWidget(this, widgetId)
+    }
+
+    private fun saveCrop(crop: PhotoFrameCrop) {
+        val mediaKey = currentFileState?.let { PhotoFrameCropStore.computeMediaKey(it) }
+        PhotoFrameCropStore.saveForWidget(this, widgetId, crop, mediaKey)
+        cropState = crop.normalized()
+        MediaWidgetProvider.update(this, AppWidgetManager.getInstance(this), widgetId)
+        if (currentFileState?.extension?.equals("mp4", true) == true) {
+            ContextCompat.startForegroundService(
+                this,
+                Intent(this, MediaWidgetPlaybackService::class.java)
+            )
+        }
+        setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
+        android.widget.Toast.makeText(
+            this,
+            getString(R.string.widget_crop_saved),
+            android.widget.Toast.LENGTH_SHORT
+        ).show()
     }
 
     private fun saveSettings() {
@@ -855,8 +919,15 @@ class MediaWidgetConfigureActivity : ComponentActivity() {
             val fps = selectedFpsState.coerceIn(8, 30)
             getSharedPreferences("arka_media_widgets", MODE_PRIVATE).edit {
                 putString("media_$widgetId", target.name)
+                remove("images_$widgetId")
+                if (extension == "mp4") putString("video_$widgetId", target.name)
+                else remove("video_$widgetId")
                 putInt("fps_$widgetId", fps)
             }
+            val aspect = PhotoFrameCropStore.getWidgetAspectRatio(this, widgetId = widgetId)
+            val mediaKey = PhotoFrameCropStore.computeMediaKey(target)
+            PhotoFrameCropStore.onMediaSelected(this, widgetId, mediaKey, aspect)
+            refreshCurrentFile()
             MediaWidgetProvider.update(this, AppWidgetManager.getInstance(this), widgetId)
             if (extension == "mp4") {
                 ContextCompat.startForegroundService(
@@ -865,8 +936,8 @@ class MediaWidgetConfigureActivity : ComponentActivity() {
                 )
             }
             setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
-            refreshCurrentFile()
         } catch (error: Exception) {
+            target.delete()
             android.widget.Toast.makeText(
                 this,
                 error.message ?: getString(R.string.widget_media_load_failed),
@@ -991,6 +1062,7 @@ class MediaWidgetPlaybackService : Service() {
     private lateinit var worker: HandlerThread
     private lateinit var handler: Handler
     private val retrievers = mutableMapOf<Int, MediaMetadataRetriever>()
+    private val retrieverKeys = mutableMapOf<Int, String>()
     private val lastFrameAt = mutableMapOf<Int, Long>()
     private val startedAt = SystemClock.elapsedRealtime()
     private val tick = object : Runnable {
@@ -1011,6 +1083,11 @@ class MediaWidgetPlaybackService : Service() {
                 val interval = 1000L / fps
                 if (now - (lastFrameAt[id] ?: 0L) < interval) return@forEach
                 lastFrameAt[id] = now
+                val sourceKey = "${file.absolutePath}:${file.lastModified()}"
+                if (retrieverKeys[id] != sourceKey) {
+                    retrievers.remove(id)?.let { runCatching { it.release() } }
+                    retrieverKeys[id] = sourceKey
+                }
                 val retriever = retrievers.getOrPut(id) {
                     MediaMetadataRetriever().apply { setDataSource(file.absolutePath) }
                 }
@@ -1018,10 +1095,14 @@ class MediaWidgetPlaybackService : Service() {
                 val timestampUs = (((now - startedAt).coerceAtLeast(0L) % duration.coerceAtLeast(1L)) * 1000L)
                 val bitmap = runCatching { retriever.getFrameAtTime(timestampUs, MediaMetadataRetriever.OPTION_CLOSEST) }.getOrNull()
                 if (bitmap != null) {
-                    val scale = minOf(1f, 480f / maxOf(bitmap.width, bitmap.height))
-                    val output = if (scale < 1f) Bitmap.createScaledBitmap(bitmap,
-                        (bitmap.width * scale).toInt().coerceAtLeast(1),
-                        (bitmap.height * scale).toInt().coerceAtLeast(1), true) else bitmap
+                    val targetAspect = PhotoFrameCropStore.getWidgetAspectRatio(this@MediaWidgetPlaybackService, manager, id)
+                    val crop = PhotoFrameCropStore.loadForWidget(this@MediaWidgetPlaybackService, id)
+                    val output = PhotoFrameCropStore.cropFrameBitmap(
+                        source = bitmap,
+                        targetAspectRatio = targetAspect,
+                        crop = crop,
+                        maxOutputDimension = PhotoFrameCropStore.MAX_VIDEO_OUTPUT_PX
+                    )
                     val views = RemoteViews(packageName, R.layout.widget_media)
                     views.setFloat(R.id.widget_media_root, "setScaleX", 1f)
                     views.setFloat(R.id.widget_media_root, "setScaleY", 1f)
@@ -1078,6 +1159,7 @@ class MediaWidgetPlaybackService : Service() {
             handler.removeCallbacks(tick)
             retrievers.values.forEach { runCatching { it.release() } }
             retrievers.clear()
+            retrieverKeys.clear()
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
@@ -1091,6 +1173,7 @@ class MediaWidgetPlaybackService : Service() {
         handler.removeCallbacks(tick)
         retrievers.values.forEach { runCatching { it.release() } }
         retrievers.clear()
+        retrieverKeys.clear()
         if (::worker.isInitialized) worker.quitSafely()
         super.onDestroy()
     }

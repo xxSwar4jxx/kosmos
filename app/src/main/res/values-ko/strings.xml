@@ -248,6 +248,17 @@
     <string name="widget_media_open_failed">미디어를 열 수 없습니다</string>
     <string name="widget_video_too_large">동영상은 10 MB 이하만 가능합니다</string>
     <string name="widget_apply_preset_failed">프리셋을 적용할 수 없습니다</string>
+    <string name="widget_edit_crop">자르기 편집</string>
+    <string name="widget_crop_ratio_hint">위젯 비율 %1$s</string>
+    <string name="widget_crop_reset">초기화</string>
+    <string name="widget_crop_play">재생</string>
+    <string name="widget_crop_pause">일시정지</string>
+    <string name="widget_crop_mute">음소거</string>
+    <string name="widget_crop_unmute">음소거 해제</string>
+    <string name="widget_live_preview">위젯 미리보기</string>
+    <string name="widget_crop_gestures_hint">드래그하여 이동하고 핀치하거나 슬라이더로 확대/축소하세요.</string>
+    <string name="widget_crop_confirm">자르기 적용</string>
+    <string name="widget_crop_saved">자르기가 업데이트되었습니다</string>
     <string name="notif_widget_channel">Arka 동영상 위젯</string>
     <string name="notif_widget_title">Arka 동영상 위젯</string>
     <string name="notif_widget_text">홈 화면 동영상 위젯 재생 중</string>

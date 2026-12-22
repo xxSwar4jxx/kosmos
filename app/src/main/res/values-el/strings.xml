@@ -248,6 +248,17 @@
     <string name="widget_media_open_failed">Αποτυχία ανοίγματος αρχείου</string>
     <string name="widget_video_too_large">Τα βίντεο πρέπει να είναι έως 10 MB</string>
     <string name="widget_apply_preset_failed">Αποτυχία εφαρμογής προεπιλογής</string>
+    <string name="widget_edit_crop">Επεξεργασία περικοπής</string>
+    <string name="widget_crop_ratio_hint">Αναλογία widget %1$s</string>
+    <string name="widget_crop_reset">Επαναφορά</string>
+    <string name="widget_crop_play">Αναπαραγωγή</string>
+    <string name="widget_crop_pause">Παύση</string>
+    <string name="widget_crop_mute">Σίγαση</string>
+    <string name="widget_crop_unmute">Κατάργηση σίγασης</string>
+    <string name="widget_live_preview">Προεπισκόπηση widget</string>
+    <string name="widget_crop_gestures_hint">Σύρετε για μετακίνηση, κάντε pinch ή χρησιμοποιήστε το ρυθμιστικό για ζουμ.</string>
+    <string name="widget_crop_confirm">Εφαρμογή περικοπής</string>
+    <string name="widget_crop_saved">Η περικοπή ενημερώθηκε</string>
     <string name="notif_widget_channel">Widgets βίντεο Arka</string>
     <string name="notif_widget_title">Widget βίντεο Arka</string>
     <string name="notif_widget_text">Αναπαραγωγή widget βίντεο</string>

@@ -248,6 +248,17 @@
     <string name="widget_media_open_failed">تعذّر فتح الوسائط المحددة</string>
     <string name="widget_video_too_large">يجب أن يكون الفيديو 10 ميجابايت أو أقل</string>
     <string name="widget_apply_preset_failed">تعذّر تطبيق هذا الإعداد المسبق</string>
+    <string name="widget_edit_crop">تعديل القص</string>
+    <string name="widget_crop_ratio_hint">نسبة الأداة %1$s</string>
+    <string name="widget_crop_reset">إعادة تعيين</string>
+    <string name="widget_crop_play">تشغيل</string>
+    <string name="widget_crop_pause">إيقاف مؤقت</string>
+    <string name="widget_crop_mute">كتم الصوت</string>
+    <string name="widget_crop_unmute">إلغاء الكتم</string>
+    <string name="widget_live_preview">معاينة الأداة</string>
+    <string name="widget_crop_gestures_hint">اسحب لإعادة الضبط، وقرّب أو استخدم شريط التمرير للتكبير.</string>
+    <string name="widget_crop_confirm">تطبيق القص</string>
+    <string name="widget_crop_saved">تم تحديث القص</string>
     <string name="notif_widget_channel">أدوات فيديو Arka</string>
     <string name="notif_widget_title">أداة فيديو Arka</string>
     <string name="notif_widget_text">يتم تحريك أداة الفيديو على الشاشة الرئيسية</string>

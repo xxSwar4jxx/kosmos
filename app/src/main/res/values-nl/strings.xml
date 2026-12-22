@@ -248,6 +248,17 @@
     <string name="widget_media_open_failed">Media openen mislukt</string>
     <string name="widget_video_too_large">Video\'s mogen maximaal 10 MB zijn</string>
     <string name="widget_apply_preset_failed">Preset toepassen mislukt</string>
+    <string name="widget_edit_crop">Bijsnijden bewerken</string>
+    <string name="widget_crop_ratio_hint">Widgetverhouding %1$s</string>
+    <string name="widget_crop_reset">Resetten</string>
+    <string name="widget_crop_play">Afspelen</string>
+    <string name="widget_crop_pause">Pauzeren</string>
+    <string name="widget_crop_mute">Dempen</string>
+    <string name="widget_crop_unmute">Geluid aan</string>
+    <string name="widget_live_preview">Widgetvoorbeeld</string>
+    <string name="widget_crop_gestures_hint">Sleep om te verplaatsen, knijp of gebruik de schuifregelaar om te zoomen.</string>
+    <string name="widget_crop_confirm">Bijsnijden toepassen</string>
+    <string name="widget_crop_saved">Bijsnijden bijgewerkt</string>
     <string name="notif_widget_channel">Arka-videowidgets</string>
     <string name="notif_widget_title">Arka-videowidget</string>
     <string name="notif_widget_text">Videowidget wordt geanimeerd</string>

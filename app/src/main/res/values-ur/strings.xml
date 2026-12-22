@@ -248,6 +248,17 @@
     <string name="widget_media_open_failed">میڈیا نہیں کھل سکا</string>
     <string name="widget_video_too_large">ویڈیو 10 MB یا کم ہونی چاہیے</string>
     <string name="widget_apply_preset_failed">پری سیٹ لاگو نہیں ہو سکا</string>
+    <string name="widget_edit_crop">کراپ میں ترمیم کریں</string>
+    <string name="widget_crop_ratio_hint">ویجیٹ تناسب %1$s</string>
+    <string name="widget_crop_reset">ری سیٹ</string>
+    <string name="widget_crop_play">چلائیں</string>
+    <string name="widget_crop_pause">روکیں</string>
+    <string name="widget_crop_mute">میوٹ</string>
+    <string name="widget_crop_unmute">ان میوٹ</string>
+    <string name="widget_live_preview">ویجیٹ پیش نظارہ</string>
+    <string name="widget_crop_gestures_hint">منتقل کرنے کے لیے گھسیٹیں، زوم کرنے کے لیے پِنچ یا سلائیڈر استعمال کریں۔</string>
+    <string name="widget_crop_confirm">کراپ لاگو کریں</string>
+    <string name="widget_crop_saved">کراپ اپ ڈیٹ ہو گیا</string>
     <string name="notif_widget_channel">Arka ویڈیو ویجٹس</string>
     <string name="notif_widget_title">Arka ویڈیو ویجٹ</string>
     <string name="notif_widget_text">ہوم اسکرین ویڈیو ویجٹ چل رہا ہے</string>

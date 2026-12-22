@@ -248,6 +248,17 @@
     <string name="widget_media_open_failed">Não foi possível abrir a mídia</string>
     <string name="widget_video_too_large">Vídeos devem ter até 10 MB</string>
     <string name="widget_apply_preset_failed">Não foi possível aplicar a predefinição</string>
+    <string name="widget_edit_crop">Editar recorte</string>
+    <string name="widget_crop_ratio_hint">Proporção do widget %1$s</string>
+    <string name="widget_crop_reset">Redefinir</string>
+    <string name="widget_crop_play">Reproduzir</string>
+    <string name="widget_crop_pause">Pausar</string>
+    <string name="widget_crop_mute">Silenciar</string>
+    <string name="widget_crop_unmute">Ativar som</string>
+    <string name="widget_live_preview">Prévia do widget</string>
+    <string name="widget_crop_gestures_hint">Arraste para posicionar, faça pinça ou use o controle deslizante para zoom.</string>
+    <string name="widget_crop_confirm">Aplicar recorte</string>
+    <string name="widget_crop_saved">Recorte atualizado</string>
     <string name="notif_widget_channel">Widgets de vídeo Arka</string>
     <string name="notif_widget_title">Widget de vídeo Arka</string>
     <string name="notif_widget_text">Animando seu widget de vídeo</string>

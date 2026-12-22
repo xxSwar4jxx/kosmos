@@ -248,6 +248,17 @@
     <string name="widget_media_open_failed">Could not open selected media</string>
     <string name="widget_video_too_large">Videos must be 10 MB or smaller</string>
     <string name="widget_apply_preset_failed">Couldn\'t apply this preset</string>
+    <string name="widget_edit_crop">Edit crop</string>
+    <string name="widget_crop_ratio_hint">Widget ratio %1$s</string>
+    <string name="widget_crop_reset">Reset</string>
+    <string name="widget_crop_play">Play</string>
+    <string name="widget_crop_pause">Pause</string>
+    <string name="widget_crop_mute">Mute</string>
+    <string name="widget_crop_unmute">Unmute</string>
+    <string name="widget_live_preview">Widget preview</string>
+    <string name="widget_crop_gestures_hint">Drag to reposition, pinch or use the slider to zoom.</string>
+    <string name="widget_crop_confirm">Apply crop</string>
+    <string name="widget_crop_saved">Crop updated</string>
     <string name="notif_widget_channel">Arka video widgets</string>
     <string name="notif_widget_title">Arka video widget</string>
     <string name="notif_widget_text">Animating your home-screen video widget</string>

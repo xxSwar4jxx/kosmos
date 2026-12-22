@@ -248,6 +248,17 @@
     <string name="widget_media_open_failed">Medium konnte nicht geöffnet werden</string>
     <string name="widget_video_too_large">Videos dürfen höchstens 10 MB groß sein</string>
     <string name="widget_apply_preset_failed">Vorlage konnte nicht angewendet werden</string>
+    <string name="widget_edit_crop">Zuschneiden</string>
+    <string name="widget_crop_ratio_hint">Widget-Verhältnis %1$s</string>
+    <string name="widget_crop_reset">Zurücksetzen</string>
+    <string name="widget_crop_play">Abspielen</string>
+    <string name="widget_crop_pause">Pause</string>
+    <string name="widget_crop_mute">Stummschalten</string>
+    <string name="widget_crop_unmute">Ton an</string>
+    <string name="widget_live_preview">Widget-Vorschau</string>
+    <string name="widget_crop_gestures_hint">Zum Verschieben ziehen, zum Zoomen kneifen oder Regler nutzen.</string>
+    <string name="widget_crop_confirm">Zuschneiden anwenden</string>
+    <string name="widget_crop_saved">Zuschnitt aktualisiert</string>
     <string name="notif_widget_channel">Arka-Video-Widgets</string>
     <string name="notif_widget_title">Arka-Video-Widget</string>
     <string name="notif_widget_text">Video-Widget wird animiert</string>

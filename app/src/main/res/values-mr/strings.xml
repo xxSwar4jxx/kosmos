@@ -248,6 +248,17 @@
     <string name="widget_media_open_failed">मीडिया उघडला नाही</string>
     <string name="widget_video_too_large">व्हिडिओ 10 MB किंवा कमी असावा</string>
     <string name="widget_apply_preset_failed">प्रीसेट लागू झाला नाही</string>
+    <string name="widget_edit_crop">क्रॉप संपादित करा</string>
+    <string name="widget_crop_ratio_hint">विजेट गुणोत्तर %1$s</string>
+    <string name="widget_crop_reset">रीसेट</string>
+    <string name="widget_crop_play">प्ले करा</string>
+    <string name="widget_crop_pause">थांबवा</string>
+    <string name="widget_crop_mute">म्यूट</string>
+    <string name="widget_crop_unmute">अनम्यूट</string>
+    <string name="widget_live_preview">विजेट पूर्वावलोकन</string>
+    <string name="widget_crop_gestures_hint">हलवण्यासाठी ड्रॅग करा, झूमसाठी पिंच किंवा स्लायडर वापरा.</string>
+    <string name="widget_crop_confirm">क्रॉप लागू करा</string>
+    <string name="widget_crop_saved">क्रॉप अपडेट झाले</string>
     <string name="notif_widget_channel">Arka व्हिडिओ विजेट्स</string>
     <string name="notif_widget_title">Arka व्हिडिओ विजेट</string>
     <string name="notif_widget_text">व्हिडिओ विजेट सुरू आहे</string>

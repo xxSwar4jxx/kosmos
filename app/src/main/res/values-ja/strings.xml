@@ -248,6 +248,17 @@
     <string name="widget_media_open_failed">メディアを開けませんでした</string>
     <string name="widget_video_too_large">動画は 10 MB 以下にしてください</string>
     <string name="widget_apply_preset_failed">プリセットを適用できませんでした</string>
+    <string name="widget_edit_crop">切り抜きを編集</string>
+    <string name="widget_crop_ratio_hint">ウィジェット比率 %1$s</string>
+    <string name="widget_crop_reset">リセット</string>
+    <string name="widget_crop_play">再生</string>
+    <string name="widget_crop_pause">一時停止</string>
+    <string name="widget_crop_mute">ミュート</string>
+    <string name="widget_crop_unmute">ミュート解除</string>
+    <string name="widget_live_preview">ウィジェットプレビュー</string>
+    <string name="widget_crop_gestures_hint">ドラッグで位置調整、ピンチまたはスライダーでズームできます。</string>
+    <string name="widget_crop_confirm">切り抜きを適用</string>
+    <string name="widget_crop_saved">切り抜きを更新しました</string>
     <string name="notif_widget_channel">Arka 動画ウィジェット</string>
     <string name="notif_widget_title">Arka 動画ウィジェット</string>
     <string name="notif_widget_text">ホーム画面の動画ウィジェットを再生中</string>

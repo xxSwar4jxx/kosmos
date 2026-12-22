@@ -248,6 +248,17 @@
     <string name="widget_media_open_failed">మీడియా తెరవలేకపోయాము</string>
     <string name="widget_video_too_large">వీడియో 10 MB లోపు ఉండాలి</string>
     <string name="widget_apply_preset_failed">ప్రీసెట్ వర్తించలేదు</string>
+    <string name="widget_edit_crop">క్రాప్ సవరించు</string>
+    <string name="widget_crop_ratio_hint">విడ్జెట్ నిష్పత్తి %1$s</string>
+    <string name="widget_crop_reset">రీసెట్</string>
+    <string name="widget_crop_play">ప్లే చేయి</string>
+    <string name="widget_crop_pause">పాజ్</string>
+    <string name="widget_crop_mute">మ్యూట్</string>
+    <string name="widget_crop_unmute">అన్‌మ్యూట్</string>
+    <string name="widget_live_preview">విడ్జెట్ ప్రివ్యూ</string>
+    <string name="widget_crop_gestures_hint">తరలించడానికి లాగండి, జూమ్ చేయడానికి పించ్ లేదా స్లైడర్ ఉపయోగించండి.</string>
+    <string name="widget_crop_confirm">క్రాప్ వర్తింపజేయి</string>
+    <string name="widget_crop_saved">క్రాప్ నవీకరించబడింది</string>
     <string name="notif_widget_channel">Arka వీడియో విడ్జెట్‌లు</string>
     <string name="notif_widget_title">Arka వీడియో విడ్జెట్</string>
     <string name="notif_widget_text">వీడియో విడ్జెట్ నడుస్తోంది</string>

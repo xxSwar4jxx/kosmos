@@ -248,6 +248,17 @@
     <string name="widget_media_open_failed">മീഡിയ തുറക്കാനായില്ല</string>
     <string name="widget_video_too_large">വീഡിയോ 10 MB അല്ലെങ്കിൽ കുറവായിരിക്കണം</string>
     <string name="widget_apply_preset_failed">പ്രീസെറ്റ് പ്രയോഗിക്കാനായില്ല</string>
+    <string name="widget_edit_crop">ക്രോപ്പ് എഡിറ്റ് ചെയ്യുക</string>
+    <string name="widget_crop_ratio_hint">വിജറ്റ് അനുപാതം %1$s</string>
+    <string name="widget_crop_reset">റീസെറ്റ്</string>
+    <string name="widget_crop_play">പ്ലേ</string>
+    <string name="widget_crop_pause">പോസ്</string>
+    <string name="widget_crop_mute">മ്യൂട്ട്</string>
+    <string name="widget_crop_unmute">അൺമ്യൂട്ട്</string>
+    <string name="widget_live_preview">വിജറ്റ് പ്രിവ്യൂ</string>
+    <string name="widget_crop_gestures_hint">നീക്കാൻ ഡ്രാഗ് ചെയ്യുക, സൂം ചെയ്യാൻ പിഞ്ച് അല്ലെങ്കിൽ സ്ലൈഡർ ഉപയോഗിക്കുക.</string>
+    <string name="widget_crop_confirm">ക്രോപ്പ് പ്രയോഗിക്കുക</string>
+    <string name="widget_crop_saved">ക്രോപ്പ് അപ്ഡേറ്റ് ചെയ്തു</string>
     <string name="notif_widget_channel">Arka വീഡിയോ വിഡ്ജറ്റുകൾ</string>
     <string name="notif_widget_title">Arka വീഡിയോ വിഡ്ജറ്റ്</string>
     <string name="notif_widget_text">വീഡിയോ വിഡ്ജറ്റ് പ്രവർത്തിക്കുന്നു</string>

@@ -248,6 +248,17 @@
     <string name="widget_media_open_failed">无法打开所选媒体</string>
     <string name="widget_video_too_large">视频不能超过 10 MB</string>
     <string name="widget_apply_preset_failed">无法应用此预设</string>
+    <string name="widget_edit_crop">编辑裁剪</string>
+    <string name="widget_crop_ratio_hint">小组件比例 %1$s</string>
+    <string name="widget_crop_reset">重置</string>
+    <string name="widget_crop_play">播放</string>
+    <string name="widget_crop_pause">暂停</string>
+    <string name="widget_crop_mute">静音</string>
+    <string name="widget_crop_unmute">取消静音</string>
+    <string name="widget_live_preview">小组件预览</string>
+    <string name="widget_crop_gestures_hint">拖动调整位置，双指缩放或使用滑块缩放。</string>
+    <string name="widget_crop_confirm">应用裁剪</string>
+    <string name="widget_crop_saved">裁剪已更新</string>
     <string name="notif_widget_channel">Arka 视频小组件</string>
     <string name="notif_widget_title">Arka 视频小组件</string>
     <string name="notif_widget_text">正在播放主屏幕视频小组件</string>

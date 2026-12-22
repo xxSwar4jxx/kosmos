@@ -248,6 +248,17 @@
     <string name="widget_media_open_failed">ஊடகத்தைத் திறக்க முடியவில்லை</string>
     <string name="widget_video_too_large">வீடியோ 10 MB அல்லது குறைவாக இருக்க வேண்டும்</string>
     <string name="widget_apply_preset_failed">முன்னமைவைப் பயன்படுத்த முடியவில்லை</string>
+    <string name="widget_edit_crop">கிராப் திருத்து</string>
+    <string name="widget_crop_ratio_hint">விட்ஜெட் விகிதம் %1$s</string>
+    <string name="widget_crop_reset">மீட்டமை</string>
+    <string name="widget_crop_play">இயக்கு</string>
+    <string name="widget_crop_pause">இடைநிறுத்து</string>
+    <string name="widget_crop_mute">ஒலியடக்கு</string>
+    <string name="widget_crop_unmute">ஒலியை இயக்கு</string>
+    <string name="widget_live_preview">விட்ஜெட் முன்னோட்டம்</string>
+    <string name="widget_crop_gestures_hint">நகர்த்த இழுக்கவும், பெரிதாக்க பிஞ்ச் அல்லது ஸ்லைடரைப் பயன்படுத்தவும்.</string>
+    <string name="widget_crop_confirm">கிராப் பயன்படுத்து</string>
+    <string name="widget_crop_saved">கிராப் புதுப்பிக்கப்பட்டது</string>
     <string name="notif_widget_channel">Arka வீடியோ விட்ஜெட்கள்</string>
     <string name="notif_widget_title">Arka வீடியோ விட்ஜெட்</string>
     <string name="notif_widget_text">வீடியோ விட்ஜெட் இயங்குகிறது</string>

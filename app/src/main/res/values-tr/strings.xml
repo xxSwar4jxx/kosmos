@@ -248,6 +248,17 @@
     <string name="widget_media_open_failed">Medya açılamadı</string>
     <string name="widget_video_too_large">Videolar 10 MB veya küçük olmalı</string>
     <string name="widget_apply_preset_failed">Ön ayar uygulanamadı</string>
+    <string name="widget_edit_crop">Kırpmayı düzenle</string>
+    <string name="widget_crop_ratio_hint">Widget oranı %1$s</string>
+    <string name="widget_crop_reset">Sıfırla</string>
+    <string name="widget_crop_play">Oynat</string>
+    <string name="widget_crop_pause">Duraklat</string>
+    <string name="widget_crop_mute">Sessize al</string>
+    <string name="widget_crop_unmute">Sesi aç</string>
+    <string name="widget_live_preview">Widget önizlemesi</string>
+    <string name="widget_crop_gestures_hint">Konumlandırmak için sürükleyin, yakınlaştırmak için kıstırın veya kaydırıcıyı kullanın.</string>
+    <string name="widget_crop_confirm">Kırpmayı uygula</string>
+    <string name="widget_crop_saved">Kırpma güncellendi</string>
     <string name="notif_widget_channel">Arka video widgetları</string>
     <string name="notif_widget_title">Arka video widget</string>
     <string name="notif_widget_text">Video widget oynatılıyor</string>
