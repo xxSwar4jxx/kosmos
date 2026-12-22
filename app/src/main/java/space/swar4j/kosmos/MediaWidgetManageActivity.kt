@@ -3,7 +3,9 @@ package space.swar4j.kosmos
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
+import android.media.MediaMetadataRetriever
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -43,14 +45,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,6 +64,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 class MediaWidgetManageActivity : ComponentActivity() {
@@ -167,6 +174,26 @@ class MediaWidgetManageActivity : ComponentActivity() {
                                 ) {
                                     val file = selectedFileState
                                     val isVideo = file?.extension?.equals("mp4", true) == true
+                                    var videoPreview by remember(file?.absolutePath, file?.lastModified()) {
+                                        mutableStateOf<Bitmap?>(null)
+                                    }
+                                    LaunchedEffect(file?.absolutePath, file?.lastModified(), isVideo) {
+                                        if (file != null && isVideo) {
+                                            videoPreview = withContext(Dispatchers.IO) {
+                                                runCatching {
+                                                    val retriever = MediaMetadataRetriever()
+                                                    try {
+                                                        retriever.setDataSource(file.absolutePath)
+                                                        retriever.getFrameAtTime(0)
+                                                    } finally {
+                                                        runCatching { retriever.release() }
+                                                    }
+                                                }.getOrNull()
+                                            }
+                                        } else {
+                                            videoPreview = null
+                                        }
+                                    }
                                     GlassCard(
                                         shape = RoundedCornerShape(GlassRadii.Hero),
                                         tier = GlassTier.Thin
@@ -177,7 +204,7 @@ class MediaWidgetManageActivity : ComponentActivity() {
                                                     .fillMaxWidth()
                                                     .aspectRatio(1.35f)
                                                     .clip(RoundedCornerShape(GlassRadii.InnerMedia))
-                                                    .background(palette.glassUltraThin),
+                                                    .background(if (file != null) Color.Black else palette.glassUltraThin),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 if (file != null && !isVideo) {
@@ -185,29 +212,40 @@ class MediaWidgetManageActivity : ComponentActivity() {
                                                         model = file,
                                                         contentDescription = file.name,
                                                         modifier = Modifier.fillMaxSize(),
-                                                        contentScale = ContentScale.Crop
+                                                        contentScale = ContentScale.Crop,
+                                                        alpha = 1f,
+                                                        colorFilter = null
                                                     )
                                                 } else if (file != null && isVideo) {
-                                                    Column(
-                                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = Icons.Outlined.PlayCircle,
-                                                            contentDescription = null,
-                                                            tint = palette.accent,
-                                                            modifier = Modifier.size(48.dp)
+                                                    val frame = videoPreview
+                                                    if (frame != null) {
+                                                        Image(
+                                                            bitmap = frame.asImageBitmap(),
+                                                            contentDescription = file.nameWithoutExtension,
+                                                            modifier = Modifier.fillMaxSize(),
+                                                            contentScale = ContentScale.Crop,
+                                                            alpha = 1f,
+                                                            colorFilter = null
                                                         )
-                                                        Text(
-                                                            text = file.nameWithoutExtension,
-                                                            style = MaterialTheme.typography.titleSmall,
-                                                            color = palette.textPrimary,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis
-                                                        )
-                                                        GlassBadge(
-                                                            text = stringResource(R.string.widget_looping_video_fps, selectedFpsState)
-                                                        )
+                                                    } else {
+                                                        Column(
+                                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Outlined.PlayCircle,
+                                                                contentDescription = null,
+                                                                tint = palette.accent,
+                                                                modifier = Modifier.size(48.dp)
+                                                            )
+                                                            Text(
+                                                                text = file.nameWithoutExtension,
+                                                                style = MaterialTheme.typography.titleSmall,
+                                                                color = Color.White,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
                                                     }
                                                 } else {
                                                     Column(
@@ -229,25 +267,31 @@ class MediaWidgetManageActivity : ComponentActivity() {
                                                         )
                                                     }
                                                 }
+                                            }
+                                            Spacer(Modifier.height(10.dp))
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 4.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.widget_frame_desc),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = palette.textSecondary,
+                                                    modifier = Modifier.weight(1f)
+                                                )
                                                 if (file != null) {
                                                     GlassBadge(
-                                                        text = stringResource(if (isVideo) R.string.label_video else R.string.label_photo),
-                                                        containerColor = palette.imageBadgeFill,
-                                                        contentColor = Color.White,
-                                                        borderColor = palette.imageBadgeBorder,
-                                                        modifier = Modifier
-                                                            .align(Alignment.TopStart)
-                                                            .padding(10.dp)
+                                                        text = if (isVideo) {
+                                                            stringResource(R.string.widget_looping_video_fps, selectedFpsState)
+                                                        } else {
+                                                            stringResource(R.string.label_photo)
+                                                        }
                                                     )
                                                 }
                                             }
-                                            Spacer(Modifier.height(10.dp))
-                                            Text(
-                                                text = stringResource(R.string.widget_frame_desc),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = palette.textSecondary,
-                                                modifier = Modifier.padding(horizontal = 4.dp)
-                                            )
                                         }
                                     }
 
@@ -398,10 +442,12 @@ class MediaWidgetManageActivity : ComponentActivity() {
         if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
         val manager = AppWidgetManager.getInstance(this)
         val pressed = android.widget.RemoteViews(packageName, R.layout.widget_media).apply {
-            setFloat(R.id.widget_media_root, "setScaleX", 0.95f)
-            setFloat(R.id.widget_media_root, "setScaleY", 0.95f)
-            setFloat(R.id.widget_media_root, "setAlpha", 0.72f)
-            setFloat(R.id.widget_media_image, "setAlpha", 0.72f)
+            setFloat(R.id.widget_media_root, "setScaleX", 0.96f)
+            setFloat(R.id.widget_media_root, "setScaleY", 0.96f)
+            setFloat(R.id.widget_media_root, "setAlpha", 1f)
+            setFloat(R.id.widget_media_container, "setAlpha", 1f)
+            setFloat(R.id.widget_media_image, "setAlpha", 1f)
+            setInt(R.id.widget_media_image, "setImageAlpha", 255)
             setFloat(R.id.widget_media_placeholder, "setAlpha", 0.72f)
         }
         manager.partiallyUpdateAppWidget(widgetId, pressed)

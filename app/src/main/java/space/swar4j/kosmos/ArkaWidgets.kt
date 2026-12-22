@@ -61,14 +61,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -291,7 +294,16 @@ class MediaWidgetProvider : AppWidgetProvider() {
                 context, id, settingsIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
+            views.setFloat(R.id.widget_media_root, "setScaleX", 1f)
+            views.setFloat(R.id.widget_media_root, "setScaleY", 1f)
+            views.setFloat(R.id.widget_media_root, "setAlpha", 1f)
+            views.setFloat(R.id.widget_media_container, "setAlpha", 1f)
+            views.setFloat(R.id.widget_media_image, "setAlpha", 1f)
+            views.setInt(R.id.widget_media_image, "setImageAlpha", 255)
+            views.setFloat(R.id.widget_media_placeholder, "setAlpha", 1f)
+
             views.setOnClickPendingIntent(R.id.widget_media_root, openSettings)
+            views.setOnClickPendingIntent(R.id.widget_media_container, openSettings)
             views.setOnClickPendingIntent(R.id.widget_media_image, openSettings)
             views.setOnClickPendingIntent(R.id.widget_media_placeholder, openSettings)
 
@@ -605,6 +617,26 @@ class MediaWidgetConfigureActivity : ComponentActivity() {
                                 ) {
                                     val file = currentFileState
                                     val isVideo = file?.extension?.equals("mp4", true) == true
+                                    var videoPreview by remember(file?.absolutePath, file?.lastModified()) {
+                                        mutableStateOf<Bitmap?>(null)
+                                    }
+                                    LaunchedEffect(file?.absolutePath, file?.lastModified(), isVideo) {
+                                        if (file != null && isVideo) {
+                                            videoPreview = withContext(Dispatchers.IO) {
+                                                runCatching {
+                                                    val retriever = MediaMetadataRetriever()
+                                                    try {
+                                                        retriever.setDataSource(file.absolutePath)
+                                                        retriever.getFrameAtTime(0)
+                                                    } finally {
+                                                        runCatching { retriever.release() }
+                                                    }
+                                                }.getOrNull()
+                                            }
+                                        } else {
+                                            videoPreview = null
+                                        }
+                                    }
                                     GlassCard(
                                         shape = RoundedCornerShape(GlassRadii.Hero),
                                         tier = GlassTier.Thin
@@ -615,7 +647,7 @@ class MediaWidgetConfigureActivity : ComponentActivity() {
                                                     .fillMaxWidth()
                                                     .aspectRatio(1.35f)
                                                     .clip(RoundedCornerShape(GlassRadii.InnerMedia))
-                                                    .background(palette.glassUltraThin),
+                                                    .background(if (file != null) Color.Black else palette.glassUltraThin),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 if (file != null && !isVideo) {
@@ -623,26 +655,40 @@ class MediaWidgetConfigureActivity : ComponentActivity() {
                                                         model = file,
                                                         contentDescription = file.name,
                                                         modifier = Modifier.fillMaxSize(),
-                                                        contentScale = ContentScale.Crop
+                                                        contentScale = ContentScale.Crop,
+                                                        alpha = 1f,
+                                                        colorFilter = null
                                                     )
                                                 } else if (file != null && isVideo) {
-                                                    Column(
-                                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = Icons.Outlined.PlayCircle,
-                                                            contentDescription = null,
-                                                            tint = palette.accent,
-                                                            modifier = Modifier.size(48.dp)
+                                                    val frame = videoPreview
+                                                    if (frame != null) {
+                                                        Image(
+                                                            bitmap = frame.asImageBitmap(),
+                                                            contentDescription = file.nameWithoutExtension,
+                                                            modifier = Modifier.fillMaxSize(),
+                                                            contentScale = ContentScale.Crop,
+                                                            alpha = 1f,
+                                                            colorFilter = null
                                                         )
-                                                        Text(
-                                                            text = file.nameWithoutExtension,
-                                                            style = MaterialTheme.typography.titleSmall,
-                                                            color = palette.textPrimary,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis
-                                                        )
+                                                    } else {
+                                                        Column(
+                                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Outlined.PlayCircle,
+                                                                contentDescription = null,
+                                                                tint = palette.accent,
+                                                                modifier = Modifier.size(48.dp)
+                                                            )
+                                                            Text(
+                                                                text = file.nameWithoutExtension,
+                                                                style = MaterialTheme.typography.titleSmall,
+                                                                color = Color.White,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
                                                     }
                                                 } else {
                                                     Column(
@@ -975,6 +1021,13 @@ class MediaWidgetPlaybackService : Service() {
                         (bitmap.width * scale).toInt().coerceAtLeast(1),
                         (bitmap.height * scale).toInt().coerceAtLeast(1), true) else bitmap
                     val views = RemoteViews(packageName, R.layout.widget_media)
+                    views.setFloat(R.id.widget_media_root, "setScaleX", 1f)
+                    views.setFloat(R.id.widget_media_root, "setScaleY", 1f)
+                    views.setFloat(R.id.widget_media_root, "setAlpha", 1f)
+                    views.setFloat(R.id.widget_media_container, "setAlpha", 1f)
+                    views.setFloat(R.id.widget_media_image, "setAlpha", 1f)
+                    views.setInt(R.id.widget_media_image, "setImageAlpha", 255)
+                    views.setFloat(R.id.widget_media_placeholder, "setAlpha", 1f)
                     views.setImageViewBitmap(R.id.widget_media_image, output)
                     views.setViewVisibility(R.id.widget_media_image, View.VISIBLE)
                     views.setViewVisibility(R.id.widget_media_placeholder, View.GONE)
@@ -982,6 +1035,8 @@ class MediaWidgetPlaybackService : Service() {
                         Intent(this@MediaWidgetPlaybackService, MediaWidgetManageActivity::class.java)
                             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                    views.setOnClickPendingIntent(R.id.widget_media_root, actions)
+                    views.setOnClickPendingIntent(R.id.widget_media_container, actions)
                     views.setOnClickPendingIntent(R.id.widget_media_image, actions)
                     views.setOnClickPendingIntent(R.id.widget_media_placeholder, actions)
                     manager.updateAppWidget(id, views)
