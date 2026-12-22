@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.net.ConnectivityManager
@@ -102,6 +103,7 @@ import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -263,11 +265,13 @@ private fun KosmosScreen(
         mutableStateOf(GalleryPermissionHelper.checkState(context, hostActivity))
     }
     var showGalleryPermissionDialog by remember { mutableStateOf(false) }
+    var appliedRefreshTrigger by remember { mutableIntStateOf(0) }
     val galleryPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) {
         val updated = GalleryPermissionHelper.checkState(context, hostActivity)
         galleryPermissionState = updated
+        appliedRefreshTrigger++
         scope.launch {
             when (updated.status) {
                 GalleryAccessStatus.FULL -> Unit
@@ -403,6 +407,7 @@ private fun KosmosScreen(
             if (event == Lifecycle.Event.ON_RESUME) {
                 ArkaUpdateManager.reconcileStateOnResume(context)
                 galleryPermissionState = GalleryPermissionHelper.checkState(context, hostActivity)
+                appliedRefreshTrigger++
             }
             if (event == Lifecycle.Event.ON_START && hasInternet) {
                 scope.launch { checkForArkaUpdatesIfDue() }
@@ -459,6 +464,11 @@ private fun KosmosScreen(
     var tab by rememberSaveable { mutableStateOf("Home") }
     var showSearchScreen by rememberSaveable { mutableStateOf(false) }
     var showAddPresetDialog by remember { mutableStateOf(false) }
+    val appliedInspector = remember { AppliedWallpaperInspector(context, storage) }
+    var appliedSnapshot by remember { mutableStateOf<AppliedWallpapersSnapshot?>(null) }
+    var isAppliedLoading by remember { mutableStateOf(false) }
+    var busyAppliedSlot by remember { mutableStateOf<AppliedWallpaperSlot?>(null) }
+    var previewAppliedInfo by remember { mutableStateOf<AppliedWallpaperInfo?>(null) }
     var discoverResults by remember { mutableStateOf<List<OnlineWallpaperResult>>(emptyList()) }
     var discoverIndex by rememberSaveable { mutableIntStateOf(0) }
     var selectedDiscoverTopic by rememberSaveable { mutableStateOf("For You") }
@@ -500,12 +510,14 @@ private fun KosmosScreen(
 
     val homeLabel = stringResource(R.string.nav_home)
     val libraryLabel = stringResource(R.string.nav_library)
+    val appliedLabel = stringResource(R.string.nav_applied)
     val discoverLabel = stringResource(R.string.nav_discover)
     val presetsLabel = stringResource(R.string.nav_presets)
-    val navDestinations = remember(homeLabel, libraryLabel, discoverLabel, presetsLabel) {
+    val navDestinations = remember(homeLabel, libraryLabel, appliedLabel, discoverLabel, presetsLabel) {
         listOf(
             GlassNavDestination("Home", homeLabel, Icons.Outlined.Home, Icons.Rounded.Home),
             GlassNavDestination("Library", libraryLabel, Icons.Outlined.Collections, Icons.Rounded.Collections),
+            GlassNavDestination("Applied", appliedLabel, Icons.Outlined.Smartphone, Icons.Rounded.Smartphone),
             GlassNavDestination("Discover", discoverLabel, Icons.Outlined.Explore, Icons.Rounded.Explore),
             GlassNavDestination("Presets", presetsLabel, Icons.Outlined.Bookmarks, Icons.Rounded.Bookmarks)
         )
@@ -630,6 +642,125 @@ private fun KosmosScreen(
         snackbarHostState.showSnackbar(message)
     }
 
+    fun refreshAppliedWallpapers(currentLibrary: List<StoredWallpaper> = wallpapers) {
+        scope.launch {
+            isAppliedLoading = true
+            runCatching { appliedInspector.inspect(currentLibrary) }
+                .onSuccess { appliedSnapshot = it }
+            isAppliedLoading = false
+        }
+    }
+
+    fun handleSaveWallpaperToGallery(wallpaper: StoredWallpaper) {
+        scope.launch {
+            val result = storage.saveLocalFileToGallery(wallpaper.file, wallpaper.title)
+            val message = when {
+                result.succeeded && result.alreadyExisted ->
+                    latestResources.getString(R.string.msg_saved_to_gallery_existing)
+                result.succeeded ->
+                    latestResources.getString(R.string.msg_saved_to_gallery)
+                else -> result.error?.message
+                    ?: latestResources.getString(R.string.msg_save_to_gallery_failed)
+            }
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    suspend fun saveOnlineResultToGalleryOnly(result: OnlineWallpaperResult) {
+        val saveResult = storage.saveSearchResultToGalleryOnly(result)
+        val message = when {
+            saveResult.succeeded && saveResult.alreadyExisted ->
+                latestResources.getString(R.string.msg_saved_to_gallery_existing)
+            saveResult.succeeded ->
+                latestResources.getString(R.string.msg_saved_to_gallery)
+            else -> saveResult.error?.message
+                ?: latestResources.getString(R.string.msg_save_to_gallery_failed)
+        }
+        snackbarHostState.showSnackbar(message)
+    }
+
+    fun handleSaveAppliedToLibrary(info: AppliedWallpaperInfo) {
+        val file = info.capturedFile ?: return
+        if (busyAppliedSlot != null) return
+        scope.launch {
+            busyAppliedSlot = info.slot
+            runCatching { storage.importLocalFile(file, info.displayTitle, info.extension) }
+                .onSuccess { saved ->
+                    metadata.autoCategorize(saved.file.name, saved.title)
+                    val updatedList = withContext(Dispatchers.IO) { storage.listWallpapers() }
+                    wallpapers = updatedList
+                    PresetsWidgetProvider.refresh(context)
+                    MediaWidgetProvider.refresh(context)
+                    appliedSnapshot = runCatching { appliedInspector.inspect(updatedList) }.getOrNull() ?: appliedSnapshot
+                    snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_added_to_library))
+                }
+                .onFailure {
+                    snackbarHostState.showSnackbar(
+                        it.message ?: latestResources.getString(R.string.msg_import_file_failed)
+                    )
+                }
+            busyAppliedSlot = null
+        }
+    }
+
+    fun handleSaveAppliedToGallery(info: AppliedWallpaperInfo) {
+        val file = info.capturedFile ?: return
+        if (busyAppliedSlot != null) return
+        scope.launch {
+            busyAppliedSlot = info.slot
+            val result = storage.saveLocalFileToGallery(file, info.displayTitle)
+            val message = when {
+                result.succeeded && result.alreadyExisted ->
+                    latestResources.getString(R.string.msg_saved_to_gallery_existing)
+                result.succeeded ->
+                    latestResources.getString(R.string.msg_saved_to_gallery)
+                else -> result.error?.message
+                    ?: latestResources.getString(R.string.msg_save_to_gallery_failed)
+            }
+            snackbarHostState.showSnackbar(message)
+            busyAppliedSlot = null
+        }
+    }
+
+    fun handleApplyFromApplied(info: AppliedWallpaperInfo, destination: WallpaperDestination) {
+        val libraryItem = info.matchedLibraryWallpaper
+        val capturedFile = info.capturedFile
+        if (libraryItem == null && capturedFile == null) return
+        if (busyAppliedSlot != null) return
+        scope.launch {
+            busyAppliedSlot = info.slot
+            val result = runCatching {
+                if (libraryItem != null) {
+                    applier.apply(libraryItem.file, destination)
+                } else {
+                    applier.applyCaptured(capturedFile!!, destination)
+                }
+            }
+            result.onSuccess {
+                appliedSnapshot = runCatching { appliedInspector.inspect(wallpapers) }.getOrNull() ?: appliedSnapshot
+                snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_wallpaper_applied))
+            }.onFailure {
+                snackbarHostState.showSnackbar(
+                    it.message ?: latestResources.getString(R.string.msg_wallpaper_apply_failed)
+                )
+            }
+            busyAppliedSlot = null
+        }
+    }
+
+    fun openSystemWallpaperPicker() {
+        runCatching {
+            val intent = Intent(Intent.ACTION_SET_WALLPAPER).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(Intent.createChooser(intent, latestResources.getString(R.string.applied_open_system_settings)))
+        }.onFailure {
+            scope.launch {
+                snackbarHostState.showSnackbar(latestResources.getString(R.string.applied_open_system_failed))
+            }
+        }
+    }
+
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -700,6 +831,12 @@ private fun KosmosScreen(
         }
     }
 
+    LaunchedEffect(tab, appliedRefreshTrigger) {
+        if (tab == "Applied") {
+            refreshAppliedWallpapers(wallpapers)
+        }
+    }
+
     val filteredWallpapers = remember(wallpapers, filter, searchQuery, favoriteVersion) {
         wallpapers.filter { wallpaper ->
             val matchesSearch = searchQuery.isBlank() ||
@@ -717,7 +854,7 @@ private fun KosmosScreen(
         }
     }
 
-    val showFloatingNav = !showSearchScreen && tab in setOf("Home", "Library", "Discover", "Presets")
+    val showFloatingNav = !showSearchScreen && tab in setOf("Home", "Library", "Applied", "Discover", "Presets")
     val navBottomClearance = if (showFloatingNav) 104.dp else 28.dp
 
     val handleFavorite: (StoredWallpaper) -> Unit = { wallpaper ->
@@ -1433,6 +1570,7 @@ private fun KosmosScreen(
                                                 modifier = Modifier.weight(1f),
                                                 onClick = { selectedWallpaper = wallpaper },
                                                 onApply = { selectedWallpaper = wallpaper; showApplyDialog = true },
+                                                onSaveToGallery = { handleSaveWallpaperToGallery(wallpaper) },
                                                 onFavourite = { handleFavorite(wallpaper) },
                                                 onSavePreset = { handleSavePreset(wallpaper) },
                                                 onRename = { newTitle -> handleRename(wallpaper, newTitle) },
@@ -1503,6 +1641,7 @@ private fun KosmosScreen(
                                                 modifier = Modifier.weight(1f),
                                                 onClick = { selectedWallpaper = wallpaper },
                                                 onApply = { selectedWallpaper = wallpaper; showApplyDialog = true },
+                                                onSaveToGallery = { handleSaveWallpaperToGallery(wallpaper) },
                                                 onFavourite = { handleFavorite(wallpaper) },
                                                 onSavePreset = { handleSavePreset(wallpaper) },
                                                 onRename = { newTitle -> handleRename(wallpaper, newTitle) },
@@ -1602,6 +1741,7 @@ private fun KosmosScreen(
                                             onClick = { selectedWallpaper = wallpaper },
                                             onFavorite = { handleFavorite(wallpaper) },
                                             onApply = { selectedWallpaper = wallpaper; showApplyDialog = true },
+                                            onSaveToGallery = { handleSaveWallpaperToGallery(wallpaper) },
                                             onSavePreset = { handleSavePreset(wallpaper) },
                                             onRename = { newTitle -> handleRename(wallpaper, newTitle) },
                                             onRemove = { handleRemove(wallpaper) }
@@ -1610,6 +1750,89 @@ private fun KosmosScreen(
                                 }
                             }
                         }
+                    }
+
+                    "Applied" -> {
+                        AppliedWallpapersScreen(
+                            snapshot = appliedSnapshot,
+                            isLoading = isAppliedLoading,
+                            busySlot = busyAppliedSlot,
+                            bottomClearance = navBottomClearance,
+                            metadata = metadata,
+                            favoriteVersion = favoriteVersion,
+                            onRefresh = { refreshAppliedWallpapers(wallpapers) },
+                            onPreview = { info ->
+                                val matched = info.matchedLibraryWallpaper
+                                if (matched != null && info.status == AppliedWallpaperStatus.AVAILABLE_STATIC) {
+                                    selectedWallpaper = matched
+                                } else {
+                                    previewAppliedInfo = info
+                                }
+                            },
+                            onSaveToLibrary = { info -> handleSaveAppliedToLibrary(info) },
+                            onSaveToGallery = { info -> handleSaveAppliedToGallery(info) },
+                            onApplyTo = { info, destination -> handleApplyFromApplied(info, destination) },
+                            onPreviewLive = { info ->
+                                val file = info.capturedFile ?: return@AppliedWallpapersScreen
+                                runCatching { liveLauncher.launch(file) }
+                                    .onFailure {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                it.message ?: latestResources.getString(R.string.msg_live_preview_failed)
+                                            )
+                                        }
+                                    }
+                            },
+                            onRequestPermission = {
+                                if (galleryPermissionState.isPermanentlyDenied) {
+                                    GalleryPermissionHelper.openAppSettings(context)
+                                } else {
+                                    GalleryPermissionHelper.markPermissionRequested(context)
+                                    galleryPermissionLauncher.launch(GalleryPermissionHelper.requiredPermissions())
+                                }
+                            },
+                            onOpenSystemWallpaperPicker = { openSystemWallpaperPicker() },
+                            onSavePreset = { handleSavePreset(it) },
+                            onToggleFavorite = { handleFavorite(it) },
+                            onRename = { target, newTitle ->
+                                scope.launch {
+                                    runCatching { storage.renameWallpaper(target.file, newTitle) }
+                                        .onSuccess { renamed ->
+                                            metadata.rename(target.file.name, renamed.file.name)
+                                            val updatedList = withContext(Dispatchers.IO) { storage.listWallpapers() }
+                                            wallpapers = updatedList
+                                            PresetsWidgetProvider.refresh(context)
+                                            MediaWidgetProvider.refresh(context)
+                                            appliedSnapshot = runCatching { appliedInspector.inspect(updatedList) }.getOrNull() ?: appliedSnapshot
+                                            snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_wallpaper_renamed))
+                                        }
+                                        .onFailure {
+                                            snackbarHostState.showSnackbar(
+                                                it.message ?: latestResources.getString(R.string.msg_wallpaper_rename_failed)
+                                            )
+                                        }
+                                }
+                            },
+                            onRemove = { target ->
+                                scope.launch {
+                                    runCatching {
+                                        storage.deleteWallpaper(target.file)
+                                        metadata.remove(target.file.name)
+                                    }.onSuccess {
+                                        val updatedList = withContext(Dispatchers.IO) { storage.listWallpapers() }
+                                        wallpapers = updatedList
+                                        PresetsWidgetProvider.refresh(context)
+                                        MediaWidgetProvider.refresh(context)
+                                        appliedSnapshot = runCatching { appliedInspector.inspect(updatedList) }.getOrNull() ?: appliedSnapshot
+                                        snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_wallpaper_removed))
+                                    }.onFailure {
+                                        snackbarHostState.showSnackbar(
+                                            it.message ?: latestResources.getString(R.string.msg_wallpaper_remove_failed)
+                                        )
+                                    }
+                                }
+                            }
+                        )
                     }
 
                     "Discover" -> {
@@ -1700,6 +1923,13 @@ private fun KosmosScreen(
                                                 if (downloadingId == null) scope.launch {
                                                     downloadingId = "discover-${result.id}"
                                                     saveOnlineResultToLibraryAndGallery(result)
+                                                    downloadingId = null
+                                                }
+                                            },
+                                            onSaveToGallery = {
+                                                if (downloadingId == null) scope.launch {
+                                                    downloadingId = "discover-${result.id}"
+                                                    saveOnlineResultToGalleryOnly(result)
                                                     downloadingId = null
                                                 }
                                             },
@@ -1804,7 +2034,9 @@ private fun KosmosScreen(
                                                         selectedWallpaper = wallpaper
                                                         showApplyDialog = true
                                                     } else {
-                                                        applyWallpaper(latestResources, scope, applier, wallpaper, destination, snackbarHostState) { }
+                                                        applyWallpaper(latestResources, scope, applier, wallpaper, destination, snackbarHostState) {
+                                                            appliedRefreshTrigger++
+                                                        }
                                                     }
                                                 }
                                             },
@@ -1812,7 +2044,8 @@ private fun KosmosScreen(
                                                 metadata.setPreset(wallpaper.file.name, false)
                                                 PresetsWidgetProvider.refresh(context)
                                                 favoriteVersion++
-                                            }
+                                            },
+                                            onSaveToGallery = { handleSaveWallpaperToGallery(wallpaper) }
                                         )
                                     }
                                 }
@@ -1879,6 +2112,13 @@ private fun KosmosScreen(
                                                     if (downloadingId == null) scope.launch {
                                                         downloadingId = "search-${result.id}"
                                                         saveOnlineResultToLibraryAndGallery(result)
+                                                        downloadingId = null
+                                                    }
+                                                },
+                                                onSaveToGallery = {
+                                                    if (downloadingId == null) scope.launch {
+                                                        downloadingId = "search-${result.id}"
+                                                        saveOnlineResultToGalleryOnly(result)
                                                         downloadingId = null
                                                     }
                                                 },
@@ -2603,6 +2843,30 @@ private fun KosmosScreen(
         }
     }
 
+    previewAppliedInfo?.let { info ->
+        AppliedWallpaperPreviewDialog(
+            info = info,
+            isBusy = busyAppliedSlot == info.slot,
+            onDismiss = { previewAppliedInfo = null },
+            onSaveToGallery = { handleSaveAppliedToGallery(info) },
+            onSaveToLibrary = {
+                previewAppliedInfo = null
+                handleSaveAppliedToLibrary(info)
+            },
+            onPreviewLive = {
+                val file = info.capturedFile ?: return@AppliedWallpaperPreviewDialog
+                runCatching { liveLauncher.launch(file) }
+                    .onFailure {
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                it.message ?: latestResources.getString(R.string.msg_live_preview_failed)
+                            )
+                        }
+                    }
+            }
+        )
+    }
+
     if (!showApplyDialog) selectedWallpaper?.let { wallpaper ->
         val isFav = metadata.isFavorite(wallpaper.file.name)
         val currentCategoryKey = metadata.category(wallpaper.file.name)
@@ -3016,6 +3280,7 @@ private fun KosmosScreen(
                             .clickable {
                                 val wallpaper = selectedWallpaper ?: return@clickable
                                 applyWallpaper(latestResources, scope, applier, wallpaper, destination, snackbarHostState) {
+                                    appliedRefreshTrigger++
                                     showApplyDialog = false
                                     selectedWallpaper = null
                                     if (deleteAfterApply) {
@@ -3097,6 +3362,7 @@ private fun WallpaperTile(
     onClick: () -> Unit,
     onFavorite: () -> Unit,
     onApply: () -> Unit,
+    onSaveToGallery: () -> Unit = {},
     onSavePreset: () -> Unit,
     onRename: (String) -> Unit,
     onRemove: () -> Unit
@@ -3210,38 +3476,17 @@ private fun WallpaperTile(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false }
                     ) {
-                        GlassDropdownMenuItem(
-                            text = stringResource(R.string.action_apply),
-                            leadingIcon = Icons.Outlined.Wallpaper,
-                            onClick = { menuExpanded = false; onApply() }
+                        StoredWallpaperOverflowMenuItems(
+                            wallpaper = wallpaper,
+                            favorite = favorite,
+                            onDismiss = { menuExpanded = false },
+                            onApply = onApply,
+                            onSaveToGallery = onSaveToGallery,
+                            onSavePreset = onSavePreset,
+                            onRenameClick = { showRename = true },
+                            onFavorite = onFavorite,
+                            onRemove = onRemove
                         )
-                        GlassDropdownMenuItem(
-                            text = stringResource(R.string.action_rename),
-                            leadingIcon = Icons.Outlined.Edit,
-                            enabled = !wallpaper.isPreset,
-                            onClick = { menuExpanded = false; showRename = true }
-                        )
-                        GlassDropdownMenuItem(
-                            text = stringResource(R.string.label_save_to_presets),
-                            leadingIcon = Icons.Outlined.BookmarkAdd,
-                            onClick = { menuExpanded = false; onSavePreset() }
-                        )
-                        GlassDropdownMenuItem(
-                            text = stringResource(
-                                if (favorite) R.string.label_remove_from_favourites else R.string.label_favourite
-                            ),
-                            leadingIcon = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                            onClick = { menuExpanded = false; onFavorite() }
-                        )
-                        if (!wallpaper.isPreset) {
-                            GlassDivider(Modifier.padding(vertical = 4.dp))
-                            GlassDropdownMenuItem(
-                                text = stringResource(R.string.action_remove),
-                                leadingIcon = Icons.Outlined.DeleteOutline,
-                                destructive = true,
-                                onClick = { menuExpanded = false; onRemove() }
-                            )
-                        }
                     }
                 }
             }
@@ -3293,6 +3538,7 @@ private fun OnlineSearchTile(
     favorite: Boolean,
     onFavorite: () -> Unit,
     onDownload: () -> Unit,
+    onSaveToGallery: () -> Unit = {},
     onUseAsWallpaper: () -> Unit
 ) {
     val palette = LocalGlassPalette.current
@@ -3394,6 +3640,11 @@ private fun OnlineSearchTile(
                             enabled = !downloading,
                             onClick = { menuExpanded = false; onDownload() }
                         )
+                        SaveToGalleryMenuItem(
+                            enabled = !downloading && GalleryExportLogic.mimeTypeForExtension(result.fileExtension) != null,
+                            onDismiss = { menuExpanded = false },
+                            onSaveToGallery = onSaveToGallery
+                        )
                         GlassDropdownMenuItem(
                             text = stringResource(R.string.label_use_as_wallpaper),
                             leadingIcon = Icons.Outlined.Wallpaper,
@@ -3461,7 +3712,8 @@ private fun OnlineSearchTile(
 private fun CatalogueTile(
     item: CatalogItem,
     downloading: Boolean,
-    onDownload: () -> Unit
+    onDownload: () -> Unit,
+    onSaveToGallery: () -> Unit = {}
 ) {
     val palette = LocalGlassPalette.current
     var menuExpanded by remember { mutableStateOf(false) }
@@ -3540,6 +3792,11 @@ private fun CatalogueTile(
                             leadingIcon = Icons.Outlined.FileDownload,
                             enabled = !downloading,
                             onClick = { menuExpanded = false; onDownload() }
+                        )
+                        SaveToGalleryMenuItem(
+                            enabled = !downloading && GalleryExportLogic.mimeTypeForExtension(item.downloadUrl.substringAfterLast('.', "")) != null,
+                            onDismiss = { menuExpanded = false },
+                            onSaveToGallery = onSaveToGallery
                         )
                     }
                 }

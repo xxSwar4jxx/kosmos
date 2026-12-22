@@ -56,6 +56,14 @@ data class DualSaveResult(
         get() = GalleryExportLogic.classifyOutcome(librarySucceeded, gallerySucceeded)
 }
 
+data class GallerySaveResult(
+    val uri: Uri?,
+    val alreadyExisted: Boolean = false,
+    val error: Throwable? = null
+) {
+    val succeeded: Boolean get() = uri != null
+}
+
 /**
  * Pure-Kotlin helpers for gallery export naming, MIME types, and dual-save result classification.
  */
@@ -314,6 +322,115 @@ class WallpaperStorage(private val context: Context) {
                 stagingFile.delete()
             }
         }
+
+    /**
+     * Downloads an online image in its original quality/format and saves it ONLY to the device's
+     * public `Pictures/ARKA` gallery folder via MediaStore (does not add to ARKA's internal library).
+     */
+    suspend fun saveSearchResultToGalleryOnly(result: OnlineWallpaperResult): GallerySaveResult =
+        withContext(Dispatchers.IO) {
+            val extension = GalleryExportLogic.normalizeImageExtension(result.fileExtension)
+            val mimeType = GalleryExportLogic.mimeTypeForExtension(extension)
+                ?: return@withContext GallerySaveResult(
+                    uri = null,
+                    error = IOException("Unsupported image format")
+                )
+
+            val title = sanitizeTitle(result.title)
+            val stagingDir = File(context.cacheDir, "gallery_export_staging").apply { mkdirs() }
+            val stagingFile = File(stagingDir, "staging__${UUID.randomUUID()}.$extension.part")
+            try {
+                downloadSecure(result.downloadUrl, stagingFile, MAX_IMAGE_BYTES)
+                validateMedia(stagingFile, extension)
+                val digest = sha256(stagingFile)
+                val (uri, existed) = saveFileToDeviceGallery(
+                    sourceFile = stagingFile,
+                    title = title,
+                    extension = extension,
+                    mimeType = mimeType,
+                    sha256Hex = digest
+                )
+                GallerySaveResult(uri = uri, alreadyExisted = existed)
+            } catch (error: Exception) {
+                GallerySaveResult(uri = null, error = error)
+            } finally {
+                stagingFile.delete()
+            }
+        }
+
+    /**
+     * Exports a local image file (from ARKA's library, presets, or applied-wallpaper cache)
+     * in its original bytes/format to the device's public `Pictures/ARKA` gallery folder.
+     */
+    suspend fun saveLocalFileToGallery(
+        file: File,
+        title: String = file.nameWithoutExtension
+    ): GallerySaveResult = withContext(Dispatchers.IO) {
+        if (!file.isFile || !file.canRead() || file.length() <= 0L) {
+            return@withContext GallerySaveResult(
+                uri = null,
+                error = IOException("This image file is unavailable")
+            )
+        }
+        val extension = GalleryExportLogic.normalizeImageExtension(file.extension)
+        val mimeType = GalleryExportLogic.mimeTypeForExtension(extension)
+            ?: return@withContext GallerySaveResult(
+                uri = null,
+                error = IOException("Only image files can be saved to Gallery")
+            )
+        try {
+            val digest = sha256(file)
+            val (uri, existed) = saveFileToDeviceGallery(
+                sourceFile = file,
+                title = sanitizeTitle(title),
+                extension = extension,
+                mimeType = mimeType,
+                sha256Hex = digest
+            )
+            GallerySaveResult(uri = uri, alreadyExisted = existed)
+        } catch (error: Exception) {
+            GallerySaveResult(uri = null, error = error)
+        }
+    }
+
+    /**
+     * Copies a validated local image file (such as an external wallpaper captured from
+     * WallpaperManager) into ARKA's internal library with SHA-256 deduplication and thumbnail creation.
+     */
+    suspend fun importLocalFile(
+        sourceFile: File,
+        title: String,
+        extensionOverride: String? = null
+    ): StoredWallpaper = withContext(Dispatchers.IO) {
+        if (!sourceFile.isFile || !sourceFile.canRead() || sourceFile.length() <= 0L) {
+            throw IOException("This wallpaper file is unavailable")
+        }
+        val extension = GalleryExportLogic.normalizeImageExtension(
+            extensionOverride ?: sourceFile.extension
+        )
+        if (extension !in setOf("jpg", "png", "webp", "gif")) {
+            throw IOException("Unsupported image format")
+        }
+        val cleanTitle = sanitizeTitle(title)
+        val destination = uniqueDestination(cleanTitle, extension)
+        val temporary = File(wallpaperDirectory, "${destination.name}.part")
+        try {
+            sourceFile.copyTo(temporary, overwrite = true)
+            validateMedia(temporary, extension)
+            findDuplicate(temporary)?.let { existing ->
+                temporary.delete()
+                return@withContext existing
+            }
+            if (!temporary.renameTo(destination)) throw IOException("Couldn't save the wallpaper")
+            val thumbnail = createThumbnail(destination)
+                ?: throw IOException("Couldn't create a preview for this wallpaper")
+            StoredWallpaper(destination, cleanTitle, thumbnail, extension == "gif")
+        } catch (error: Exception) {
+            temporary.delete()
+            destination.delete()
+            throw error
+        }
+    }
 
     private fun saveFileToDeviceGallery(
         sourceFile: File,
@@ -852,6 +969,8 @@ class WallpaperStorage(private val context: Context) {
             duplicate.name.startsWith("preset_")
         )
     }
+
+    internal fun sha256OfFile(file: File): String = sha256(file)
 
     private fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")

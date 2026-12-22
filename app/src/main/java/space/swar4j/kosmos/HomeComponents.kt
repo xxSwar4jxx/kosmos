@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -285,11 +286,89 @@ fun HomeActionCard(
 }
 
 @Composable
+fun SaveToGalleryMenuItem(
+    enabled: Boolean = true,
+    onDismiss: () -> Unit,
+    onSaveToGallery: () -> Unit
+) {
+    GlassDropdownMenuItem(
+        text = stringResource(R.string.label_save_to_gallery),
+        leadingIcon = Icons.Outlined.AddPhotoAlternate,
+        enabled = enabled,
+        onClick = {
+            onDismiss()
+            onSaveToGallery()
+        }
+    )
+}
+
+@Composable
+fun StoredWallpaperOverflowMenuItems(
+    wallpaper: StoredWallpaper,
+    favorite: Boolean,
+    onDismiss: () -> Unit,
+    onOpen: (() -> Unit)? = null,
+    onApply: () -> Unit,
+    onSaveToGallery: () -> Unit,
+    onSavePreset: () -> Unit,
+    onRenameClick: () -> Unit,
+    onFavorite: () -> Unit,
+    onRemove: () -> Unit
+) {
+    val canExportToGallery = GalleryExportLogic.mimeTypeForExtension(wallpaper.file.extension) != null
+    if (onOpen != null) {
+        GlassDropdownMenuItem(
+            text = stringResource(R.string.action_open),
+            leadingIcon = Icons.Outlined.OpenInFull,
+            onClick = { onDismiss(); onOpen() }
+        )
+    }
+    GlassDropdownMenuItem(
+        text = stringResource(R.string.action_apply),
+        leadingIcon = Icons.Outlined.Wallpaper,
+        onClick = { onDismiss(); onApply() }
+    )
+    SaveToGalleryMenuItem(
+        enabled = canExportToGallery,
+        onDismiss = onDismiss,
+        onSaveToGallery = onSaveToGallery
+    )
+    GlassDropdownMenuItem(
+        text = stringResource(R.string.label_save_to_presets),
+        leadingIcon = Icons.Outlined.BookmarkAdd,
+        onClick = { onDismiss(); onSavePreset() }
+    )
+    GlassDropdownMenuItem(
+        text = stringResource(R.string.action_rename),
+        leadingIcon = Icons.Outlined.Edit,
+        enabled = !wallpaper.isPreset,
+        onClick = { onDismiss(); onRenameClick() }
+    )
+    GlassDropdownMenuItem(
+        text = stringResource(
+            if (favorite) R.string.label_remove_from_favourites else R.string.label_favourite
+        ),
+        leadingIcon = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+        onClick = { onDismiss(); onFavorite() }
+    )
+    if (!wallpaper.isPreset) {
+        GlassDivider(Modifier.padding(vertical = 4.dp))
+        GlassDropdownMenuItem(
+            text = stringResource(R.string.action_remove),
+            leadingIcon = Icons.Outlined.DeleteOutline,
+            destructive = true,
+            onClick = { onDismiss(); onRemove() }
+        )
+    }
+}
+
+@Composable
 fun MiniWallpaperTile(
     wallpaper: StoredWallpaper,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onApply: () -> Unit = onClick,
+    onSaveToGallery: () -> Unit = {},
     onFavourite: () -> Unit = {},
     onSavePreset: () -> Unit = {},
     onRename: (String) -> Unit = {},
@@ -386,43 +465,18 @@ fun MiniWallpaperTile(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false }
                     ) {
-                        GlassDropdownMenuItem(
-                            text = stringResource(R.string.action_open),
-                            leadingIcon = Icons.Outlined.OpenInFull,
-                            onClick = { menuExpanded = false; onClick() }
+                        StoredWallpaperOverflowMenuItems(
+                            wallpaper = wallpaper,
+                            favorite = favourite,
+                            onDismiss = { menuExpanded = false },
+                            onOpen = onClick,
+                            onApply = onApply,
+                            onSaveToGallery = onSaveToGallery,
+                            onSavePreset = onSavePreset,
+                            onRenameClick = { renameText = wallpaper.title; showRenameDialog = true },
+                            onFavorite = onFavourite,
+                            onRemove = onRemove
                         )
-                        GlassDropdownMenuItem(
-                            text = stringResource(R.string.action_apply),
-                            leadingIcon = Icons.Outlined.Wallpaper,
-                            onClick = { menuExpanded = false; onApply() }
-                        )
-                        GlassDropdownMenuItem(
-                            text = stringResource(R.string.label_save_to_presets),
-                            leadingIcon = Icons.Outlined.BookmarkAdd,
-                            onClick = { menuExpanded = false; onSavePreset() }
-                        )
-                        GlassDropdownMenuItem(
-                            text = stringResource(R.string.action_rename),
-                            leadingIcon = Icons.Outlined.Edit,
-                            enabled = !wallpaper.isPreset,
-                            onClick = { renameText = wallpaper.title; menuExpanded = false; showRenameDialog = true }
-                        )
-                        GlassDropdownMenuItem(
-                            text = stringResource(
-                                if (favourite) R.string.label_remove_from_favourites else R.string.label_favourite
-                            ),
-                            leadingIcon = if (favourite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                            onClick = { menuExpanded = false; onFavourite() }
-                        )
-                        if (!wallpaper.isPreset) {
-                            GlassDivider(Modifier.padding(vertical = 4.dp))
-                            GlassDropdownMenuItem(
-                                text = stringResource(R.string.action_remove),
-                                leadingIcon = Icons.Outlined.DeleteOutline,
-                                destructive = true,
-                                onClick = { menuExpanded = false; onRemove() }
-                            )
-                        }
                     }
                 }
             }
@@ -500,6 +554,7 @@ fun MiniWallpaperTile(
 fun PresetTile(
     wallpaper: StoredWallpaper,
     onApply: () -> Unit,
+    onSaveToGallery: () -> Unit = {},
     onRemove: () -> Unit
 ) {
     val palette = LocalGlassPalette.current
@@ -564,6 +619,11 @@ fun PresetTile(
                             text = stringResource(R.string.action_apply),
                             leadingIcon = Icons.Outlined.Wallpaper,
                             onClick = { menuExpanded = false; onApply() }
+                        )
+                        SaveToGalleryMenuItem(
+                            enabled = GalleryExportLogic.mimeTypeForExtension(wallpaper.file.extension) != null,
+                            onDismiss = { menuExpanded = false },
+                            onSaveToGallery = onSaveToGallery
                         )
                         if (!wallpaper.isPreset) {
                             GlassDivider(Modifier.padding(vertical = 4.dp))

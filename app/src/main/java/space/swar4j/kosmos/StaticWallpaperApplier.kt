@@ -17,11 +17,24 @@ class StaticWallpaperApplier(context: Context) {
     private val wallpaperManager = WallpaperManager.getInstance(appContext)
 
     suspend fun apply(file: java.io.File, destination: WallpaperDestination) {
+        val wallpaperDirectory = java.io.File(appContext.filesDir, "wallpapers").canonicalFile
+        applyValidatedFile(file, wallpaperDirectory, destination)
+    }
+
+    suspend fun applyCaptured(file: java.io.File, destination: WallpaperDestination) {
+        val capturedDirectory = java.io.File(appContext.cacheDir, AppliedWallpaperInspector.CACHE_DIR_NAME).canonicalFile
+        applyValidatedFile(file, capturedDirectory, destination)
+    }
+
+    private suspend fun applyValidatedFile(
+        file: java.io.File,
+        allowedDirectory: java.io.File,
+        destination: WallpaperDestination
+    ) {
         withContext(Dispatchers.IO) {
-            val wallpaperDirectory = java.io.File(appContext.filesDir, "wallpapers").canonicalFile
             val safeFile = runCatching { file.canonicalFile }.getOrNull()
             if (safeFile == null || !safeFile.isFile || !safeFile.canRead() ||
-                safeFile.parentFile != wallpaperDirectory ||
+                safeFile.parentFile != allowedDirectory ||
                 safeFile.extension.lowercase() !in setOf("jpg", "png", "webp", "gif")) {
                 val localized = ArkaLocaleManager.wrapContext(appContext)
                 throw IOException(localized.getString(R.string.err_wallpaper_unavailable))

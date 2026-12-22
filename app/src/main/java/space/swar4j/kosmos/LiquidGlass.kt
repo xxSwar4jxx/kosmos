@@ -377,6 +377,7 @@ fun AmbientGlassBackdrop(
     val palette = LocalGlassPalette.current
     val targetOrbPrimary = when (activeTab) {
         "Library" -> lerpColor(palette.orbPrimary, palette.orbSecondary, 0.35f)
+        "Applied" -> lerpColor(palette.orbPrimary, palette.orbTertiary, 0.38f)
         "Discover" -> lerpColor(palette.orbSecondary, palette.orbTertiary, 0.32f)
         "Presets" -> lerpColor(palette.orbTertiary, palette.orbPrimary, 0.4f)
         "Settings" -> lerpColor(palette.orbPrimary, palette.orbSecondary, 0.65f)
@@ -385,6 +386,7 @@ fun AmbientGlassBackdrop(
     }
     val targetOrbSecondary = when (activeTab) {
         "Discover" -> lerpColor(palette.orbPrimary, palette.orbSecondary, 0.22f)
+        "Applied" -> lerpColor(palette.orbSecondary, palette.orbTertiary, 0.45f)
         "Presets" -> lerpColor(palette.orbSecondary, palette.orbPrimary, 0.55f)
         "Library" -> lerpColor(palette.orbTertiary, palette.orbPrimary, 0.4f)
         else -> palette.orbSecondary
@@ -900,7 +902,7 @@ fun FloatingGlassNavBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = if (count >= 5) 12.dp else 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         BoxWithConstraints(
@@ -998,10 +1000,12 @@ fun FloatingGlassNavBar(
                             text = dest.label,
                             color = contentColor,
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.5.sp,
+                                fontSize = if (count >= 5) 9.5.sp else 10.5.sp,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                             ),
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 2.dp)
                         )
                     }
                 }
