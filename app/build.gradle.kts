@@ -89,5 +89,6 @@ dependencies {
     // FFmpeg build supplies a software decode path when device MediaCodec fails.
     implementation("dev.ffmpegkit-maintained:ffmpeg-kit-full:8.1.9")
 
+    testImplementation("junit:junit:4.13.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
