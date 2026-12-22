@@ -1,15 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Outer Liquid Glass bezel layer (strictly surrounds the media; never overlays it). -->
+<!-- Clean, flat Photo Frame widget root with rounded corner clipping and no glass styling. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_media_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="6dp"
     android:alpha="1.0"
-    android:background="@drawable/widget_media_frame_glass"
+    android:background="@drawable/widget_media_surface"
     android:clipToOutline="true">
 
-    <!-- Isolated, 100% opaque foreground media container (concentric 20dp radius). -->
+    <!-- Opaque full-bleed foreground media container (no bezel, border, gradient, or tint). -->
     <FrameLayout
         android:id="@+id/widget_media_container"
         android:layout_width="match_parent"
@@ -37,7 +36,7 @@
             android:gravity="center"
             android:orientation="vertical"
             android:padding="12dp"
-            android:background="@android:color/transparent">
+            android:background="@android:color/black">
             <ImageView
                 android:layout_width="76dp"
                 android:layout_height="76dp"

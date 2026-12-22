@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fully opaque rounded backing for the Photo Frame media layer so glass/wallpaper
-     translucency never bleeds through or washes out the displayed photo or video. -->
+<!-- Clean, solid opaque rounded surface for the Photo Frame widget (no glass, gradient, or border). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="#FF000000" />

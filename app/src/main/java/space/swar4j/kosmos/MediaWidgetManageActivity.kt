@@ -194,103 +194,112 @@ class MediaWidgetManageActivity : ComponentActivity() {
                                             videoPreview = null
                                         }
                                     }
-                                    GlassCard(
-                                        shape = RoundedCornerShape(GlassRadii.Hero),
-                                        tier = GlassTier.Thin
+                                    val previewSurfaceColor = if (palette.isDark) Color(0xFF141416) else Color(0xFFF2F2F4)
+                                    val previewTagColor = if (palette.isDark) Color(0xFF262629) else Color(0xFFE2E2E6)
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(GlassRadii.Hero))
+                                            .background(previewSurfaceColor)
+                                            .padding(12.dp)
                                     ) {
-                                        Column(Modifier.padding(12.dp)) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .aspectRatio(1.35f)
-                                                    .clip(RoundedCornerShape(GlassRadii.InnerMedia))
-                                                    .background(if (file != null) Color.Black else palette.glassUltraThin),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                if (file != null && !isVideo) {
-                                                    AsyncImage(
-                                                        model = file,
-                                                        contentDescription = file.name,
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .aspectRatio(1.35f)
+                                                .clip(RoundedCornerShape(GlassRadii.InnerMedia))
+                                                .background(Color.Black),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (file != null && !isVideo) {
+                                                AsyncImage(
+                                                    model = file,
+                                                    contentDescription = file.name,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    contentScale = ContentScale.Crop,
+                                                    alpha = 1f,
+                                                    colorFilter = null
+                                                )
+                                            } else if (file != null && isVideo) {
+                                                val frame = videoPreview
+                                                if (frame != null) {
+                                                    Image(
+                                                        bitmap = frame.asImageBitmap(),
+                                                        contentDescription = file.nameWithoutExtension,
                                                         modifier = Modifier.fillMaxSize(),
                                                         contentScale = ContentScale.Crop,
                                                         alpha = 1f,
                                                         colorFilter = null
                                                     )
-                                                } else if (file != null && isVideo) {
-                                                    val frame = videoPreview
-                                                    if (frame != null) {
-                                                        Image(
-                                                            bitmap = frame.asImageBitmap(),
-                                                            contentDescription = file.nameWithoutExtension,
-                                                            modifier = Modifier.fillMaxSize(),
-                                                            contentScale = ContentScale.Crop,
-                                                            alpha = 1f,
-                                                            colorFilter = null
-                                                        )
-                                                    } else {
-                                                        Column(
-                                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                                                        ) {
-                                                            Icon(
-                                                                imageVector = Icons.Outlined.PlayCircle,
-                                                                contentDescription = null,
-                                                                tint = palette.accent,
-                                                                modifier = Modifier.size(48.dp)
-                                                            )
-                                                            Text(
-                                                                text = file.nameWithoutExtension,
-                                                                style = MaterialTheme.typography.titleSmall,
-                                                                color = Color.White,
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis
-                                                            )
-                                                        }
-                                                    }
                                                 } else {
                                                     Column(
                                                         horizontalAlignment = Alignment.CenterHorizontally,
-                                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                                     ) {
-                                                        Image(
-                                                            painter = painterResource(R.drawable.arka_logo),
-                                                            contentDescription = stringResource(R.string.app_name),
-                                                            modifier = Modifier
-                                                                .size(64.dp)
-                                                                .clip(RoundedCornerShape(18.dp)),
-                                                            contentScale = ContentScale.Crop
+                                                        Icon(
+                                                            imageVector = Icons.Outlined.PlayCircle,
+                                                            contentDescription = null,
+                                                            tint = palette.accent,
+                                                            modifier = Modifier.size(48.dp)
                                                         )
                                                         Text(
-                                                            text = stringResource(R.string.widget_no_media),
-                                                            style = MaterialTheme.typography.bodyMedium,
-                                                            color = palette.textSecondary
+                                                            text = file.nameWithoutExtension,
+                                                            style = MaterialTheme.typography.titleSmall,
+                                                            color = Color.White,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
                                                         )
                                                     }
                                                 }
-                                            }
-                                            Spacer(Modifier.height(10.dp))
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 4.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                Text(
-                                                    text = stringResource(R.string.widget_frame_desc),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = palette.textSecondary,
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                                if (file != null) {
-                                                    GlassBadge(
-                                                        text = if (isVideo) {
-                                                            stringResource(R.string.widget_looping_video_fps, selectedFpsState)
-                                                        } else {
-                                                            stringResource(R.string.label_photo)
-                                                        }
+                                            } else {
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                                ) {
+                                                    Image(
+                                                        painter = painterResource(R.drawable.arka_logo),
+                                                        contentDescription = stringResource(R.string.app_name),
+                                                        modifier = Modifier
+                                                            .size(64.dp)
+                                                            .clip(RoundedCornerShape(18.dp)),
+                                                        contentScale = ContentScale.Crop
+                                                    )
+                                                    Text(
+                                                        text = stringResource(R.string.widget_no_media),
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        color = Color(0xFFE5E5EA)
                                                     )
                                                 }
+                                            }
+                                        }
+                                        Spacer(Modifier.height(10.dp))
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.widget_frame_desc),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = palette.textSecondary,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            if (file != null) {
+                                                Text(
+                                                    text = if (isVideo) {
+                                                        stringResource(R.string.widget_looping_video_fps, selectedFpsState)
+                                                    } else {
+                                                        stringResource(R.string.label_photo)
+                                                    },
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = palette.textPrimary,
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(GlassRadii.Pill))
+                                                        .background(previewTagColor)
+                                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                                )
                                             }
                                         }
                                     }
@@ -448,7 +457,7 @@ class MediaWidgetManageActivity : ComponentActivity() {
             setFloat(R.id.widget_media_container, "setAlpha", 1f)
             setFloat(R.id.widget_media_image, "setAlpha", 1f)
             setInt(R.id.widget_media_image, "setImageAlpha", 255)
-            setFloat(R.id.widget_media_placeholder, "setAlpha", 0.72f)
+            setFloat(R.id.widget_media_placeholder, "setAlpha", 1f)
         }
         manager.partiallyUpdateAppWidget(widgetId, pressed)
         android.os.Handler(mainLooper).postDelayed({
