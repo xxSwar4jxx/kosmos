@@ -1,0 +1,25 @@
+name: Arka Search Core
+
+on:
+  push:
+    branches: [main, search-core-v1]
+    paths:
+      - "search-api/**"
+      - ".github/workflows/search-api.yml"
+  pull_request:
+    paths:
+      - "search-api/**"
+      - ".github/workflows/search-api.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: search-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
