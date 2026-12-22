@@ -327,4 +327,26 @@
     <string name="update_err_verify_package">El archivo descargado no es un paquete de actualización válido de Arka.</string>
     <string name="update_err_installer_launch">No se pudo abrir el instalador de Android.</string>
     <string name="update_err_version_mismatch">Se esperaba la compilación %1$d, pero la %2$d sigue instalada.</string>
+    <string name="dialog_gallery_perm_title">Permitir acceso a la galería</string>
+    <string name="dialog_gallery_perm_sub">ARKA necesita acceso a tus fotos y videos para explorar archivos, elegir fondos y guardar imágenes en tu galería.</string>
+    <string name="action_not_now">Ahora no</string>
+    <string name="action_allow_access">Permitir</string>
+    <string name="action_grant_access">Conceder acceso</string>
+    <string name="action_allow_full_access">Permitir todo</string>
+    <string name="settings_gallery_access_title">Acceso a la galería</string>
+    <string name="settings_gallery_access_full">Acceso completo</string>
+    <string name="settings_gallery_access_partial">Seleccionados</string>
+    <string name="settings_gallery_access_denied">Denegado</string>
+    <string name="settings_gallery_access_full_desc">ARKA puede acceder a tus fotos y videos.</string>
+    <string name="settings_gallery_access_partial_desc">ARKA solo tiene acceso a los elementos seleccionados. Concede acceso completo para usar toda tu galería.</string>
+    <string name="settings_gallery_access_denied_desc">Las funciones de galería pueden estar limitadas sin permiso.</string>
+    <string name="settings_gallery_access_perm_denied_desc">El acceso se denegó permanentemente. Actívalo en los Ajustes del sistema.</string>
+    <string name="msg_gallery_permission_partial">Acceso solo a elementos seleccionados. Puedes permitir todo en Ajustes.</string>
+    <string name="msg_gallery_permission_denied">Las funciones de galería pueden estar limitadas. Puedes activarlo en Ajustes.</string>
+    <string name="msg_gallery_permission_denied_settings">El acceso está bloqueado. Abre Ajustes para habilitar fotos y videos.</string>
+    <string name="msg_saved_library_and_gallery">Guardado en la biblioteca de ARKA y en la galería.</string>
+    <string name="msg_saved_library_and_gallery_existing">Guardado en la biblioteca de ARKA (ya estaba en la galería).</string>
+    <string name="msg_saved_library_gallery_failed">Guardado en la biblioteca de ARKA, pero falló al guardar en la galería.</string>
+    <string name="msg_saved_gallery_library_failed">Guardado en la galería, pero falló al guardar en la biblioteca de ARKA.</string>
+    <string name="msg_saved_both_failed">Error al guardar en la biblioteca de ARKA y en la galería.</string>
 </resources>

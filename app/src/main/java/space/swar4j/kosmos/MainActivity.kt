@@ -1,7 +1,9 @@
 package space.swar4j.kosmos
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.net.ConnectivityManager
@@ -253,9 +255,34 @@ private fun KosmosScreen(
     val palette = LocalGlassPalette.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val hostActivity = remember(context) { context.findActivity() }
     val resources = LocalResources.current
     val latestResources by rememberUpdatedState(resources)
     val snackbarHostState = remember { SnackbarHostState() }
+    var galleryPermissionState by remember {
+        mutableStateOf(GalleryPermissionHelper.checkState(context, hostActivity))
+    }
+    var showGalleryPermissionDialog by remember { mutableStateOf(false) }
+    val galleryPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        val updated = GalleryPermissionHelper.checkState(context, hostActivity)
+        galleryPermissionState = updated
+        scope.launch {
+            when (updated.status) {
+                GalleryAccessStatus.FULL -> Unit
+                GalleryAccessStatus.PARTIAL -> snackbarHostState.showSnackbar(
+                    latestResources.getString(R.string.msg_gallery_permission_partial)
+                )
+                GalleryAccessStatus.DENIED -> snackbarHostState.showSnackbar(
+                    latestResources.getString(
+                        if (updated.isPermanentlyDenied) R.string.msg_gallery_permission_denied_settings
+                        else R.string.msg_gallery_permission_denied
+                    )
+                )
+            }
+        }
+    }
     var availableUpdate by remember { mutableStateOf<ArkaUpdate?>(null) }
     var updateDialogVisible by remember { mutableStateOf(false) }
     var experimentalWarningVisible by remember { mutableStateOf(false) }
@@ -270,6 +297,19 @@ private fun KosmosScreen(
     var dismissedUpdateBuild by remember { mutableIntStateOf(-1) }
     var lastSuccessfulUpdateCheckAt by remember { mutableStateOf(0L) }
     var hasInternet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(languagePreference) {
+        val updated = GalleryPermissionHelper.checkState(context, hostActivity)
+        galleryPermissionState = updated
+        if (GalleryPermissionLogic.shouldShowFirstLaunchPrompt(
+                hasCompletedPrompt = GalleryPermissionHelper.hasCompletedPrompt(context),
+                languageSelected = languagePreference.isNotBlank(),
+                status = updated.status
+            )
+        ) {
+            showGalleryPermissionDialog = true
+        }
+    }
 
     LaunchedEffect(Unit) {
         ArkaUpdateManager.reconcileStateOnResume(context)
@@ -362,6 +402,7 @@ private fun KosmosScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 ArkaUpdateManager.reconcileStateOnResume(context)
+                galleryPermissionState = GalleryPermissionHelper.checkState(context, hostActivity)
             }
             if (event == Lifecycle.Event.ON_START && hasInternet) {
                 scope.launch { checkForArkaUpdatesIfDue() }
@@ -567,6 +608,26 @@ private fun KosmosScreen(
             PresetsWidgetProvider.refresh(context)
             MediaWidgetProvider.refresh(context)
         }
+    }
+
+    suspend fun saveOnlineResultToLibraryAndGallery(result: OnlineWallpaperResult) {
+        val outcome = storage.saveSearchResultToLibraryAndGallery(result)
+        if (outcome.librarySucceeded) {
+            metadata.autoCategorize(outcome.libraryWallpaper!!.file.name, result.title)
+            refreshLibrary()
+        }
+        val message = when (outcome.outcome) {
+            DualSaveOutcome.BOTH_SUCCEEDED -> latestResources.getString(
+                if (outcome.galleryAlreadyExisted) R.string.msg_saved_library_and_gallery_existing
+                else R.string.msg_saved_library_and_gallery
+            )
+            DualSaveOutcome.LIBRARY_ONLY -> latestResources.getString(R.string.msg_saved_library_gallery_failed)
+            DualSaveOutcome.GALLERY_ONLY -> latestResources.getString(R.string.msg_saved_gallery_library_failed)
+            DualSaveOutcome.BOTH_FAILED -> outcome.libraryError?.message
+                ?: outcome.galleryError?.message
+                ?: latestResources.getString(R.string.msg_saved_both_failed)
+        }
+        snackbarHostState.showSnackbar(message)
     }
 
     val importLauncher = rememberLauncherForActivityResult(
@@ -975,6 +1036,88 @@ private fun KosmosScreen(
                                                         color = palette.textSecondary,
                                                         style = MaterialTheme.typography.bodyMedium
                                                     )
+                                                    GlassDivider(Modifier.padding(vertical = 6.dp))
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = stringResource(R.string.settings_gallery_access_title),
+                                                            style = MaterialTheme.typography.titleSmall,
+                                                            color = palette.textPrimary,
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                        GlassBadge(
+                                                            text = stringResource(
+                                                                when (galleryPermissionState.status) {
+                                                                    GalleryAccessStatus.FULL -> R.string.settings_gallery_access_full
+                                                                    GalleryAccessStatus.PARTIAL -> R.string.settings_gallery_access_partial
+                                                                    GalleryAccessStatus.DENIED -> R.string.settings_gallery_access_denied
+                                                                }
+                                                            ),
+                                                            containerColor = when (galleryPermissionState.status) {
+                                                                GalleryAccessStatus.FULL -> palette.accent.copy(alpha = 0.22f)
+                                                                GalleryAccessStatus.PARTIAL -> palette.glassRegular
+                                                                GalleryAccessStatus.DENIED -> palette.dangerContainer
+                                                            },
+                                                            contentColor = when (galleryPermissionState.status) {
+                                                                GalleryAccessStatus.FULL -> palette.accent
+                                                                GalleryAccessStatus.PARTIAL -> palette.textPrimary
+                                                                GalleryAccessStatus.DENIED -> palette.danger
+                                                            }
+                                                        )
+                                                    }
+                                                    Text(
+                                                        text = stringResource(
+                                                            when {
+                                                                galleryPermissionState.status == GalleryAccessStatus.FULL ->
+                                                                    R.string.settings_gallery_access_full_desc
+                                                                galleryPermissionState.status == GalleryAccessStatus.PARTIAL ->
+                                                                    R.string.settings_gallery_access_partial_desc
+                                                                galleryPermissionState.isPermanentlyDenied ->
+                                                                    R.string.settings_gallery_access_perm_denied_desc
+                                                                else ->
+                                                                    R.string.settings_gallery_access_denied_desc
+                                                            }
+                                                        ),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = palette.textSecondary
+                                                    )
+                                                    if (galleryPermissionState.status != GalleryAccessStatus.FULL) {
+                                                        Spacer(Modifier.height(4.dp))
+                                                        Row(
+                                                            modifier = Modifier.fillMaxWidth(),
+                                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                        ) {
+                                                            if (!galleryPermissionState.isPermanentlyDenied) {
+                                                                GlassButton(
+                                                                    text = stringResource(
+                                                                        if (galleryPermissionState.status == GalleryAccessStatus.PARTIAL) {
+                                                                            R.string.action_allow_full_access
+                                                                        } else {
+                                                                            R.string.action_grant_access
+                                                                        }
+                                                                    ),
+                                                                    height = 42.dp,
+                                                                    onClick = {
+                                                                        GalleryPermissionHelper.markPermissionRequested(context)
+                                                                        galleryPermissionLauncher.launch(
+                                                                            GalleryPermissionHelper.requiredPermissions()
+                                                                        )
+                                                                    },
+                                                                    modifier = Modifier.weight(1f)
+                                                                )
+                                                            }
+                                                            GlassButton(
+                                                                text = stringResource(R.string.update_action_open_settings),
+                                                                primary = galleryPermissionState.isPermanentlyDenied,
+                                                                height = 42.dp,
+                                                                onClick = { GalleryPermissionHelper.openAppSettings(context) },
+                                                                modifier = Modifier.weight(1f)
+                                                            )
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
@@ -1556,17 +1699,7 @@ private fun KosmosScreen(
                                             onDownload = {
                                                 if (downloadingId == null) scope.launch {
                                                     downloadingId = "discover-${result.id}"
-                                                    runCatching { storage.downloadSearchResult(result) }
-                                                        .onSuccess { saved ->
-                                                            metadata.autoCategorize(saved.file.name, result.title)
-                                                            refreshLibrary()
-                                                            snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_saved_library))
-                                                        }
-                                                        .onFailure {
-                                                            snackbarHostState.showSnackbar(
-                                                                it.message ?: latestResources.getString(R.string.msg_download_failed)
-                                                            )
-                                                        }
+                                                    saveOnlineResultToLibraryAndGallery(result)
                                                     downloadingId = null
                                                 }
                                             },
@@ -1745,16 +1878,7 @@ private fun KosmosScreen(
                                                 onDownload = {
                                                     if (downloadingId == null) scope.launch {
                                                         downloadingId = "search-${result.id}"
-                                                        runCatching { storage.downloadSearchResult(result) }
-                                                            .onSuccess {
-                                                                refreshLibrary()
-                                                                snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_saved_library))
-                                                            }
-                                                            .onFailure {
-                                                                snackbarHostState.showSnackbar(
-                                                                    it.message ?: latestResources.getString(R.string.msg_download_failed)
-                                                                )
-                                                            }
+                                                        saveOnlineResultToLibraryAndGallery(result)
                                                         downloadingId = null
                                                     }
                                                 },
@@ -2240,6 +2364,77 @@ private fun KosmosScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+
+    if (showGalleryPermissionDialog && languagePreference.isNotBlank()) {
+        GlassDialog(
+            onDismissRequest = {
+                showGalleryPermissionDialog = false
+                GalleryPermissionHelper.markPromptCompleted(context)
+                scope.launch {
+                    snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_gallery_permission_denied))
+                }
+            },
+            showCloseButton = false
+        ) {
+            GlassSurface(
+                modifier = Modifier.size(54.dp),
+                shape = CircleShape,
+                tier = GlassTier.Regular,
+                tintOverride = palette.accent.copy(alpha = 0.2f),
+                elevation = 0.dp
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.PhotoLibrary,
+                        contentDescription = null,
+                        tint = palette.accent,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = stringResource(R.string.dialog_gallery_perm_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = palette.textPrimary,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.dialog_gallery_perm_sub),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textSecondary,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(20.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                GlassButton(
+                    text = stringResource(R.string.action_not_now),
+                    primary = false,
+                    onClick = {
+                        showGalleryPermissionDialog = false
+                        GalleryPermissionHelper.markPromptCompleted(context)
+                        scope.launch {
+                            snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_gallery_permission_denied))
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                GlassButton(
+                    text = stringResource(R.string.action_allow_access),
+                    onClick = {
+                        showGalleryPermissionDialog = false
+                        GalleryPermissionHelper.markPermissionRequested(context)
+                        galleryPermissionLauncher.launch(GalleryPermissionHelper.requiredPermissions())
+                    },
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
@@ -3546,4 +3741,10 @@ private fun SettingsLinkRow(
             modifier = Modifier.size(17.dp)
         )
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

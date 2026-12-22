@@ -327,4 +327,26 @@
     <string name="update_err_verify_package">Die heruntergeladene Datei ist kein gültiges Arka-Update.</string>
     <string name="update_err_installer_launch">Update konnte nicht an den Android-Installer übergeben werden.</string>
     <string name="update_err_version_mismatch">Build %1$d erwartet, aber Build %2$d ist noch installiert.</string>
+    <string name="dialog_gallery_perm_title">Galeriezugriff erlauben</string>
+    <string name="dialog_gallery_perm_sub">ARKA benötigt Zugriff auf Fotos und Videos, um Medien zu durchsuchen, Hintergrundbilder auszuwählen und Bilder in deiner Galerie zu speichern.</string>
+    <string name="action_not_now">Nicht jetzt</string>
+    <string name="action_allow_access">Erlauben</string>
+    <string name="action_grant_access">Zugriff erteilen</string>
+    <string name="action_allow_full_access">Vollzugriff erlauben</string>
+    <string name="settings_gallery_access_title">Galeriezugriff</string>
+    <string name="settings_gallery_access_full">Vollzugriff</string>
+    <string name="settings_gallery_access_partial">Ausgewählt</string>
+    <string name="settings_gallery_access_denied">Verweigert</string>
+    <string name="settings_gallery_access_full_desc">ARKA hat Zugriff auf deine Fotos und Videos.</string>
+    <string name="settings_gallery_access_partial_desc">ARKA hat nur Zugriff auf ausgewählte Medien. Erteile Vollzugriff für die gesamte Galerie.</string>
+    <string name="settings_gallery_access_denied_desc">Galeriefunktionen können ohne Zugriff eingeschränkt sein.</string>
+    <string name="settings_gallery_access_perm_denied_desc">Der Zugriff wurde dauerhaft verweigert. Aktiviere ihn in den Systemeinstellungen.</string>
+    <string name="msg_gallery_permission_partial">Nur ausgewählte Medien erlaubt. Vollzugriff kann in den Einstellungen erteilt werden.</string>
+    <string name="msg_gallery_permission_denied">Galeriefunktionen können eingeschränkt sein. Später in den Einstellungen aktivierbar.</string>
+    <string name="msg_gallery_permission_denied_settings">Zugriff blockiert. Öffne die Einstellungen für Fotos und Videos.</string>
+    <string name="msg_saved_library_and_gallery">In ARKA-Bibliothek und Galerie gespeichert.</string>
+    <string name="msg_saved_library_and_gallery_existing">In ARKA-Bibliothek gespeichert (bereits in der Galerie).</string>
+    <string name="msg_saved_library_gallery_failed">In ARKA-Bibliothek gespeichert, aber Speichern in der Galerie fehlgeschlagen.</string>
+    <string name="msg_saved_gallery_library_failed">In Galerie gespeichert, aber Speichern in der ARKA-Bibliothek fehlgeschlagen.</string>
+    <string name="msg_saved_both_failed">Speichern in ARKA-Bibliothek und Galerie fehlgeschlagen.</string>
 </resources>

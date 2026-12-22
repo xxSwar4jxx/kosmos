@@ -327,4 +327,26 @@
     <string name="update_err_verify_package">Le fichier téléchargé n\'est pas une mise à jour Arka valide.</string>
     <string name="update_err_installer_launch">Impossible de lancer l\'installateur Android.</string>
     <string name="update_err_version_mismatch">Build %1$d attendue, mais la build %2$d est toujours installée.</string>
+    <string name="dialog_gallery_perm_title">Autoriser l\'accès à la galerie</string>
+    <string name="dialog_gallery_perm_sub">ARKA a besoin d\'accéder à vos photos et vidéos pour parcourir vos médias, choisir des fonds et enregistrer des images dans votre galerie.</string>
+    <string name="action_not_now">Plus tard</string>
+    <string name="action_allow_access">Autoriser</string>
+    <string name="action_grant_access">Accorder l\'accès</string>
+    <string name="action_allow_full_access">Tout autoriser</string>
+    <string name="settings_gallery_access_title">Accès à la galerie</string>
+    <string name="settings_gallery_access_full">Accès complet</string>
+    <string name="settings_gallery_access_partial">Sélection</string>
+    <string name="settings_gallery_access_denied">Refusé</string>
+    <string name="settings_gallery_access_full_desc">ARKA peut accéder à vos photos et vidéos.</string>
+    <string name="settings_gallery_access_partial_desc">ARKA n\'a accès qu\'aux médias sélectionnés. Accordez l\'accès complet pour utiliser toute la galerie.</string>
+    <string name="settings_gallery_access_denied_desc">Les fonctions de galerie peuvent être limitées sans autorisation.</string>
+    <string name="settings_gallery_access_perm_denied_desc">L\'accès a été refusé de façon permanente. Activez-le dans les Paramètres.</string>
+    <string name="msg_gallery_permission_partial">Accès limité aux médias sélectionnés. Autorisez tout dans les Paramètres.</string>
+    <string name="msg_gallery_permission_denied">Les fonctions de galerie peuvent être limitées. Activables dans les Paramètres.</string>
+    <string name="msg_gallery_permission_denied_settings">Accès bloqué. Ouvrez les Paramètres pour activer photos et vidéos.</string>
+    <string name="msg_saved_library_and_gallery">Enregistré dans la bibliothèque ARKA et la galerie.</string>
+    <string name="msg_saved_library_and_gallery_existing">Enregistré dans la bibliothèque ARKA (déjà dans la galerie).</string>
+    <string name="msg_saved_library_gallery_failed">Enregistré dans la bibliothèque ARKA, mais échec dans la galerie.</string>
+    <string name="msg_saved_gallery_library_failed">Enregistré dans la galerie, mais échec dans la bibliothèque ARKA.</string>
+    <string name="msg_saved_both_failed">Échec de l\'enregistrement dans la bibliothèque ARKA et la galerie.</string>
 </resources>

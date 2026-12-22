@@ -327,4 +327,26 @@
     <string name="update_err_verify_package">डाउनलोड की गई फ़ाइल मान्य Arka अपडेट पैकेज नहीं है।</string>
     <string name="update_err_installer_launch">Android इंस्टॉलर को अपडेट नहीं भेजा जा सका।</string>
     <string name="update_err_version_mismatch">बिल्ड %1$d अपेक्षित था, लेकिन बिल्ड %2$d अभी भी इंस्टॉल है।</string>
+    <string name="dialog_gallery_perm_title">गैलरी एक्सेस की अनुमति दें</string>
+    <string name="dialog_gallery_perm_sub">मीडिया ब्राउज़ करने, वॉलपेपर चुनने और इमेज को अपनी गैलरी में सेव करने के लिए ARKA को आपकी फ़ोटो और वीडियो की अनुमति चाहिए।</string>
+    <string name="action_not_now">अभी नहीं</string>
+    <string name="action_allow_access">अनुमति दें</string>
+    <string name="action_grant_access">अनुमति दें</string>
+    <string name="action_allow_full_access">पूर्ण एक्सेस दें</string>
+    <string name="settings_gallery_access_title">गैलरी एक्सेस</string>
+    <string name="settings_gallery_access_full">पूर्ण एक्सेस</string>
+    <string name="settings_gallery_access_partial">चयनित मीडिया</string>
+    <string name="settings_gallery_access_denied">अस्वीकृत</string>
+    <string name="settings_gallery_access_full_desc">ARKA आपकी फ़ोटो और वीडियो एक्सेस कर सकता है।</string>
+    <string name="settings_gallery_access_partial_desc">ARKA के पास केवल चयनित फ़ोटो और वीडियो का एक्सेस है। पूरी गैलरी के लिए पूर्ण एक्सेस दें।</string>
+    <string name="settings_gallery_access_denied_desc">फ़ोटो और वीडियो अनुमति के बिना गैलरी सुविधाएँ सीमित हो सकती हैं।</string>
+    <string name="settings_gallery_access_perm_denied_desc">गैलरी एक्सेस स्थायी रूप से बंद है। इसे सिस्टम सेटिंग्स में चालू करें।</string>
+    <string name="msg_gallery_permission_partial">केवल चयनित मीडिया की अनुमति मिली। सेटिंग्स में पूर्ण एक्सेस दें।</string>
+    <string name="msg_gallery_permission_denied">गैलरी सुविधाएँ सीमित हो सकती हैं। आप बाद में सेटिंग्स से अनुमति दे सकते हैं।</string>
+    <string name="msg_gallery_permission_denied_settings">गैलरी एक्सेस ब्लॉक है। फ़ोटो और वीडियो चालू करने के लिए सेटिंग्स खोलें।</string>
+    <string name="msg_saved_library_and_gallery">ARKA लाइब्रेरी और गैलरी दोनों में सेव हो गया।</string>
+    <string name="msg_saved_library_and_gallery_existing">ARKA लाइब्रेरी में सेव हो गया (गैलरी में पहले से मौजूद)।</string>
+    <string name="msg_saved_library_gallery_failed">ARKA लाइब्रेरी में सेव हुआ, लेकिन गैलरी में सेव नहीं हो सका।</string>
+    <string name="msg_saved_gallery_library_failed">गैलरी में सेव हुआ, लेकिन ARKA लाइब्रेरी में सेव नहीं हो सका।</string>
+    <string name="msg_saved_both_failed">ARKA लाइब्रेरी और गैलरी दोनों में सेव विफल रहा।</string>
 </resources>

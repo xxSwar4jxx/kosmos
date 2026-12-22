@@ -1,8 +1,11 @@
 package space.swar4j.kosmos
 
+import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.core.content.edit
 import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
@@ -14,8 +17,11 @@ import android.graphics.Shader
 import android.graphics.ImageDecoder
 import android.graphics.drawable.AnimatedImageDrawable
 import android.media.MediaMetadataRetriever
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,9 +31,75 @@ import java.io.RandomAccessFile
 import java.security.MessageDigest
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 import java.util.UUID
 import kotlin.math.max
 import kotlin.random.Random
+
+enum class DualSaveOutcome {
+    BOTH_SUCCEEDED,
+    LIBRARY_ONLY,
+    GALLERY_ONLY,
+    BOTH_FAILED
+}
+
+data class DualSaveResult(
+    val libraryWallpaper: StoredWallpaper?,
+    val libraryError: Throwable?,
+    val galleryUri: Uri?,
+    val galleryAlreadyExisted: Boolean = false,
+    val galleryError: Throwable?
+) {
+    val librarySucceeded: Boolean get() = libraryWallpaper != null
+    val gallerySucceeded: Boolean get() = galleryUri != null
+    val outcome: DualSaveOutcome
+        get() = GalleryExportLogic.classifyOutcome(librarySucceeded, gallerySucceeded)
+}
+
+/**
+ * Pure-Kotlin helpers for gallery export naming, MIME types, and dual-save result classification.
+ */
+object GalleryExportLogic {
+    const val GALLERY_FOLDER_NAME = "ARKA"
+
+    fun normalizeImageExtension(raw: String): String {
+        val lower = raw.trim().lowercase(Locale.ROOT)
+        return if (lower == "jpeg") "jpg" else lower
+    }
+
+    fun mimeTypeForExtension(extension: String): String? = when (normalizeImageExtension(extension)) {
+        "jpg" -> "image/jpeg"
+        "png" -> "image/png"
+        "webp" -> "image/webp"
+        "gif" -> "image/gif"
+        else -> null
+    }
+
+    fun sanitizeGalleryTitle(value: String): String {
+        return value.replace(Regex("[^A-Za-z0-9_-]+"), "_")
+            .trim('_')
+            .take(36)
+            .ifBlank { "Wallpaper" }
+    }
+
+    fun buildGalleryDisplayName(title: String, sha256Hex: String, extension: String): String {
+        val cleanTitle = sanitizeGalleryTitle(title)
+        val ext = normalizeImageExtension(extension).ifBlank { "jpg" }
+        val shortHash = sha256Hex.lowercase(Locale.ROOT).filter { it in 'a'..'f' || it in '0'..'9' }.take(8)
+        return if (shortHash.isNotEmpty()) {
+            "ARKA_${cleanTitle}_${shortHash}.$ext"
+        } else {
+            "ARKA_${cleanTitle}.$ext"
+        }
+    }
+
+    fun classifyOutcome(librarySucceeded: Boolean, gallerySucceeded: Boolean): DualSaveOutcome = when {
+        librarySucceeded && gallerySucceeded -> DualSaveOutcome.BOTH_SUCCEEDED
+        librarySucceeded -> DualSaveOutcome.LIBRARY_ONLY
+        gallerySucceeded -> DualSaveOutcome.GALLERY_ONLY
+        else -> DualSaveOutcome.BOTH_FAILED
+    }
+}
 
 data class StoredWallpaper(
     val file: File,
@@ -155,6 +227,235 @@ class WallpaperStorage(private val context: Context) {
             destination.delete()
             throw error
         }
+    }
+
+    /**
+     * Downloads an online image once in its original quality/format, then saves it independently
+     * to BOTH ARKA's internal library AND the device's public `Pictures/ARKA` gallery folder.
+     */
+    suspend fun saveSearchResultToLibraryAndGallery(result: OnlineWallpaperResult): DualSaveResult =
+        withContext(Dispatchers.IO) {
+            val extension = GalleryExportLogic.normalizeImageExtension(result.fileExtension)
+            val mimeType = GalleryExportLogic.mimeTypeForExtension(extension)
+                ?: return@withContext DualSaveResult(
+                    libraryWallpaper = null,
+                    libraryError = IOException("Unsupported image format"),
+                    galleryUri = null,
+                    galleryError = IOException("Unsupported image format")
+                )
+
+            val title = sanitizeTitle(result.title)
+            val stagingFile = File(wallpaperDirectory, "staging__${UUID.randomUUID()}.$extension.part")
+            try {
+                downloadSecure(result.downloadUrl, stagingFile, MAX_IMAGE_BYTES)
+                validateMedia(stagingFile, extension)
+            } catch (error: Exception) {
+                stagingFile.delete()
+                return@withContext DualSaveResult(
+                    libraryWallpaper = null,
+                    libraryError = error,
+                    galleryUri = null,
+                    galleryError = error
+                )
+            }
+
+            try {
+                val digest = sha256(stagingFile)
+
+                // 1) Save to ARKA's internal library independently.
+                var libraryWallpaper: StoredWallpaper? = null
+                var libraryError: Throwable? = null
+                try {
+                    val existing = findDuplicate(stagingFile)
+                    if (existing != null) {
+                        libraryWallpaper = existing
+                    } else {
+                        val destination = uniqueDestination(title, extension)
+                        try {
+                            stagingFile.copyTo(destination, overwrite = false)
+                            val thumbnail = createThumbnail(destination)
+                                ?: throw IOException("Couldn't create a preview for this image")
+                            libraryWallpaper = StoredWallpaper(destination, title, thumbnail, extension == "gif")
+                        } catch (copyError: Exception) {
+                            destination.delete()
+                            throw copyError
+                        }
+                    }
+                } catch (error: Exception) {
+                    libraryError = error
+                }
+
+                // 2) Save original bytes to public Pictures/ARKA via MediaStore independently.
+                var galleryUri: Uri? = null
+                var galleryAlreadyExisted = false
+                var galleryError: Throwable? = null
+                try {
+                    val (uri, existed) = saveFileToDeviceGallery(
+                        sourceFile = stagingFile,
+                        title = title,
+                        extension = extension,
+                        mimeType = mimeType,
+                        sha256Hex = digest
+                    )
+                    galleryUri = uri
+                    galleryAlreadyExisted = existed
+                } catch (error: Exception) {
+                    galleryError = error
+                }
+
+                DualSaveResult(
+                    libraryWallpaper = libraryWallpaper,
+                    libraryError = libraryError,
+                    galleryUri = galleryUri,
+                    galleryAlreadyExisted = galleryAlreadyExisted,
+                    galleryError = galleryError
+                )
+            } finally {
+                stagingFile.delete()
+            }
+        }
+
+    private fun saveFileToDeviceGallery(
+        sourceFile: File,
+        title: String,
+        extension: String,
+        mimeType: String,
+        sha256Hex: String
+    ): Pair<Uri, Boolean> {
+        val resolver = context.contentResolver
+        val exportPrefs = context.getSharedPreferences(GALLERY_EXPORT_PREFS, Context.MODE_PRIVATE)
+        val cacheKey = "sha256:$sha256Hex:$extension"
+
+        // Check previously recorded URI and verify it still exists (not deleted by the user).
+        exportPrefs.getString(cacheKey, null)?.let { savedUriString ->
+            val savedUri = runCatching { savedUriString.toUri() }.getOrNull()
+            if (savedUri != null && verifyGalleryEntryExists(savedUri)) {
+                return savedUri to true
+            }
+            exportPrefs.edit { remove(cacheKey) }
+        }
+
+        val displayName = GalleryExportLogic.buildGalleryDisplayName(title, sha256Hex, extension)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val relativePath = "${Environment.DIRECTORY_PICTURES}/${GalleryExportLogic.GALLERY_FOLDER_NAME}/"
+            findExistingGalleryUriByName(relativePath, displayName)?.let { existingUri ->
+                exportPrefs.edit { putString(cacheKey, existingUri.toString()) }
+                return existingUri to true
+            }
+
+            val collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
+                put(MediaStore.Images.Media.MIME_TYPE, mimeType)
+                put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/${GalleryExportLogic.GALLERY_FOLDER_NAME}")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val inserted = resolver.insert(collection, values)
+                ?: throw IOException("Couldn't create gallery entry")
+            try {
+                val outputStream = resolver.openOutputStream(inserted, "w")
+                    ?: throw IOException("Couldn't open gallery output stream")
+                outputStream.use { output ->
+                    sourceFile.inputStream().buffered().use { input ->
+                        input.copyTo(output)
+                    }
+                }
+                val finalizeValues = ContentValues().apply {
+                    put(MediaStore.Images.Media.IS_PENDING, 0)
+                }
+                val updated = resolver.update(inserted, finalizeValues, null, null)
+                if (updated <= 0) {
+                    throw IOException("Couldn't finalize gallery image")
+                }
+                exportPrefs.edit { putString(cacheKey, inserted.toString()) }
+                return inserted to false
+            } catch (error: Exception) {
+                runCatching { resolver.delete(inserted, null, null) }
+                throw error
+            }
+        } else {
+            if (!GalleryPermissionHelper.hasWriteGalleryPermission(context)) {
+                throw IOException("Gallery storage permission is required")
+            }
+            @Suppress("DEPRECATION")
+            val picturesRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+            val arkaDir = File(picturesRoot, GalleryExportLogic.GALLERY_FOLDER_NAME)
+            if (!arkaDir.exists() && !arkaDir.mkdirs()) {
+                throw IOException("Couldn't create Pictures/ARKA folder")
+            }
+            val targetFile = File(arkaDir, displayName)
+            val alreadyExisted = targetFile.isFile && targetFile.length() == sourceFile.length() &&
+                sha256(targetFile) == sha256Hex
+            if (!alreadyExisted) {
+                val destFile = if (targetFile.exists()) {
+                    File(arkaDir, "ARKA_${GalleryExportLogic.sanitizeGalleryTitle(title)}_${UUID.randomUUID().toString().take(8)}.$extension")
+                } else {
+                    targetFile
+                }
+                sourceFile.copyTo(destFile, overwrite = false)
+                MediaScannerConnection.scanFile(
+                    context,
+                    arrayOf(destFile.absolutePath),
+                    arrayOf(mimeType),
+                    null
+                )
+                val uri = Uri.fromFile(destFile)
+                exportPrefs.edit { putString(cacheKey, uri.toString()) }
+                return uri to false
+            } else {
+                MediaScannerConnection.scanFile(
+                    context,
+                    arrayOf(targetFile.absolutePath),
+                    arrayOf(mimeType),
+                    null
+                )
+                val uri = Uri.fromFile(targetFile)
+                exportPrefs.edit { putString(cacheKey, uri.toString()) }
+                return uri to true
+            }
+        }
+    }
+
+    private fun verifyGalleryEntryExists(uri: Uri): Boolean {
+        return if (uri.scheme == "file") {
+            uri.path?.let { File(it).isFile } == true
+        } else {
+            val projection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.IS_PENDING)
+            } else {
+                arrayOf(MediaStore.Images.Media._ID)
+            }
+            runCatching {
+                context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+                    if (!cursor.moveToFirst()) return@use false
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        val pendingIdx = cursor.getColumnIndex(MediaStore.Images.Media.IS_PENDING)
+                        if (pendingIdx >= 0 && cursor.getInt(pendingIdx) != 0) return@use false
+                    }
+                    true
+                } ?: false
+            }.getOrDefault(false)
+        }
+    }
+
+    private fun findExistingGalleryUriByName(relativePath: String, displayName: String): Uri? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        val collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val projection = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.IS_PENDING)
+        val selection = "${MediaStore.Images.Media.DISPLAY_NAME} = ? AND ${MediaStore.Images.Media.RELATIVE_PATH} = ?"
+        val args = arrayOf(displayName, relativePath)
+        return runCatching {
+            context.contentResolver.query(collection, projection, selection, args, null)?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val pendingIdx = cursor.getColumnIndex(MediaStore.Images.Media.IS_PENDING)
+                    if (pendingIdx >= 0 && cursor.getInt(pendingIdx) != 0) continue
+                    val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID))
+                    return@use Uri.withAppendedPath(collection, id.toString())
+                }
+                null
+            }
+        }.getOrNull()
     }
 
     suspend fun renameWallpaper(file: File, requestedTitle: String): StoredWallpaper = withContext(Dispatchers.IO) {
@@ -601,6 +902,7 @@ class WallpaperStorage(private val context: Context) {
         private const val MAX_REDIRECTS = 4
         private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
         private val DOWNLOAD_HOSTS = setOf("commons.wikimedia.org", "upload.wikimedia.org", "api.openverse.org", "images.unsplash.com", "images.pexels.com", "live.staticflickr.com", "cdn.pixabay.com", "cdn.waifu.im", "cdn.donmai.us", "s4.anilist.co", "w.wallhaven.cc", "th.wallhaven.cc", "i0.wp.com", "i1.wp.com")
+        private const val GALLERY_EXPORT_PREFS = "arka_gallery_exports"
         private val SUPPORTED_EXTENSIONS = setOf("jpg", "png", "webp", "gif", "mp4")
     }
 }

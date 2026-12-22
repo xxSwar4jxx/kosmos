@@ -327,4 +327,26 @@
     <string name="update_err_verify_package">ダウンロードしたファイルは有効なArka更新パッケージではありません。</string>
     <string name="update_err_installer_launch">Androidインストーラーに引き渡せませんでした。</string>
     <string name="update_err_version_mismatch">ビルド %1$d を期待しましたが、ビルド %2$d のままです。</string>
+    <string name="dialog_gallery_perm_title">Allow gallery access</string>
+    <string name="dialog_gallery_perm_sub">ARKA needs access to your photos and videos to browse media, pick wallpapers, and save images to your gallery.</string>
+    <string name="action_not_now">Not now</string>
+    <string name="action_allow_access">Allow access</string>
+    <string name="action_grant_access">Grant access</string>
+    <string name="action_allow_full_access">Allow full access</string>
+    <string name="settings_gallery_access_title">Gallery access</string>
+    <string name="settings_gallery_access_full">Full access</string>
+    <string name="settings_gallery_access_partial">Selected media</string>
+    <string name="settings_gallery_access_denied">Denied</string>
+    <string name="settings_gallery_access_full_desc">ARKA can access your photos and videos.</string>
+    <string name="settings_gallery_access_partial_desc">ARKA only has access to selected photos and videos. Grant full access to use your entire gallery.</string>
+    <string name="settings_gallery_access_denied_desc">Gallery features may be limited without photo and video access. Grant permission anytime.</string>
+    <string name="settings_gallery_access_perm_denied_desc">Gallery access was permanently denied. Enable it in system Settings to unlock full gallery features.</string>
+    <string name="msg_gallery_permission_partial">Selected media access granted. You can allow full access in Settings.</string>
+    <string name="msg_gallery_permission_denied">Gallery features may be limited. You can grant access later in Settings.</string>
+    <string name="msg_gallery_permission_denied_settings">Gallery access is blocked. Open Settings to enable photos and videos.</string>
+    <string name="msg_saved_library_and_gallery">Saved to ARKA Library and Gallery.</string>
+    <string name="msg_saved_library_and_gallery_existing">Saved to ARKA Library (already in Gallery).</string>
+    <string name="msg_saved_library_gallery_failed">Saved to ARKA Library, but Gallery saving failed.</string>
+    <string name="msg_saved_gallery_library_failed">Saved to Gallery, but ARKA Library saving failed.</string>
+    <string name="msg_saved_both_failed">Failed to save to ARKA Library and Gallery.</string>
 </resources>
