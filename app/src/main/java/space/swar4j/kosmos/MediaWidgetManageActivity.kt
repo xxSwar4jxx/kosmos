@@ -1,103 +1,391 @@
 package space.swar4j.kosmos
 
-import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
-import android.view.View
-import android.widget.*
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import coil.compose.AsyncImage
 import java.io.File
 
-class MediaWidgetManageActivity : Activity() {
+class MediaWidgetManageActivity : ComponentActivity() {
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private val prefs by lazy { getSharedPreferences("arka_media_widgets", MODE_PRIVATE) }
     private val dir by lazy { File(filesDir, "widget_media").apply { mkdirs() } }
-    private lateinit var summary: TextView
-    private lateinit var fpsPicker: Spinner
     private val fpsOptions = listOf(8, 12, 16, 30)
 
+    private var selectedFileState by mutableStateOf<File?>(null)
+    private var selectedFpsState by mutableIntStateOf(12)
+    private var showRemoveConfirm by mutableStateOf(false)
+
+    private val imagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) handlePickedUri(uri, isVideo = false)
+    }
+
+    private val videoPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) handlePickedUri(uri, isVideo = true)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         widgetId = intent.getIntExtra(
             AppWidgetManager.EXTRA_APPWIDGET_ID,
             AppWidgetManager.INVALID_APPWIDGET_ID
         )
         animateWidgetPress()
+        refresh()
+        val savedFps = prefs.getInt("fps_$widgetId", 12)
+        selectedFpsState = if (savedFps in fpsOptions) savedFps else 12
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(24, 24, 24, 24)
-        }
-        root.addView(TextView(this).apply {
-            text = "Photo frame"
-            textSize = 24f
-        })
-        root.addView(TextView(this).apply {
-            text = "Choose one photo or video for this frame. Videos loop at your selected frame rate."
-            textSize = 14f
-            setPadding(0, 12, 0, 16)
-        })
-        summary = TextView(this).apply {
-            textSize = 15f
-            setPadding(12, 12, 12, 12)
-        }
-        root.addView(summary)
+        val themeMode = getSharedPreferences("arka_settings", MODE_PRIVATE)
+            .getString("theme_mode", "default") ?: "default"
 
-        root.addView(TextView(this).apply {
-            text = "VIDEO FRAME RATE"
-            textSize = 12f
-            setPadding(0, 20, 0, 6)
-        })
-        fpsPicker = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@MediaWidgetManageActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                fpsOptions.map { "$it FPS" }
-            )
-            val savedFps = prefs.getInt("fps_$widgetId", 12)
-            setSelection(fpsOptions.indexOf(savedFps).takeIf { it >= 0 } ?: 1)
-        }
-        root.addView(fpsPicker)
-        root.addView(TextView(this).apply {
-            text = "Higher frame rates may use more battery and launcher resources."
-            textSize = 12f
-            alpha = 0.7f
-            setPadding(0, 4, 0, 12)
-        })
+        setContent {
+            KosmosTheme(themeMode = themeMode) {
+                val palette = LocalGlassPalette.current
+                DisposableEffect(palette.isDark) {
+                    val style = if (palette.isDark) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    }
+                    enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                    onDispose {}
+                }
+                CompositionLocalProvider(
+                    LocalIndication provides LiquidGlassPressIndication(if (palette.isDark) Color.White else palette.accent)
+                ) {
+                    AmbientGlassBackdrop(activeTab = "Presets") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .statusBarsPadding()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 16.dp)
+                        ) {
+                            Spacer(Modifier.height(10.dp))
+                            // Floating Liquid Glass header
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .liquidGlass(
+                                        shape = RoundedCornerShape(GlassRadii.Pill),
+                                        tier = GlassTier.Thin,
+                                        elevation = 8.dp
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                GlassIconButton(
+                                    onClick = { finish() },
+                                    icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                                    contentDescription = "Back",
+                                    size = 40.dp,
+                                    iconSize = 20.dp,
+                                    tier = GlassTier.Regular
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Photo frame",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = palette.textPrimary
+                                    )
+                                    Text(
+                                        text = "Home-screen widget settings",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = palette.textTertiary
+                                    )
+                                }
+                            }
 
-        fun button(label: String, action: () -> Unit) {
-            root.addView(Button(this).apply {
-                text = label
-                val normalTint = backgroundTintList
-                setOnTouchListener { view, event ->
-                    when (event.actionMasked) {
-                        android.view.MotionEvent.ACTION_DOWN -> {
-                            view.scaleX = 0.95f
-                            view.scaleY = 0.95f
-                            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF777777.toInt())
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(vertical = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                // Preview Card
+                                val file = selectedFileState
+                                val isVideo = file?.extension?.equals("mp4", true) == true
+                                GlassCard(
+                                    shape = RoundedCornerShape(GlassRadii.Hero),
+                                    tier = GlassTier.Thin
+                                ) {
+                                    Column(Modifier.padding(12.dp)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .aspectRatio(1.35f)
+                                                .clip(RoundedCornerShape(GlassRadii.InnerMedia))
+                                                .background(palette.glassUltraThin),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (file != null && !isVideo) {
+                                                AsyncImage(
+                                                    model = file,
+                                                    contentDescription = file.name,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    contentScale = ContentScale.Crop
+                                                )
+                                            } else if (file != null && isVideo) {
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.PlayCircle,
+                                                        contentDescription = null,
+                                                        tint = palette.accent,
+                                                        modifier = Modifier.size(48.dp)
+                                                    )
+                                                    Text(
+                                                        text = file.nameWithoutExtension,
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        color = palette.textPrimary,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                    GlassBadge(text = "Looping video • $selectedFpsState FPS")
+                                                }
+                                            } else {
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                                ) {
+                                                    Image(
+                                                        painter = painterResource(R.drawable.arka_logo),
+                                                        contentDescription = "Arka",
+                                                        modifier = Modifier
+                                                            .size(64.dp)
+                                                            .clip(RoundedCornerShape(18.dp)),
+                                                        contentScale = ContentScale.Crop
+                                                    )
+                                                    Text(
+                                                        text = "No media selected",
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        color = palette.textSecondary
+                                                    )
+                                                }
+                                            }
+                                            if (file != null) {
+                                                GlassBadge(
+                                                    text = if (isVideo) "Video" else "Photo",
+                                                    containerColor = palette.imageBadgeFill,
+                                                    contentColor = Color.White,
+                                                    borderColor = palette.imageBadgeBorder,
+                                                    modifier = Modifier
+                                                        .align(Alignment.TopStart)
+                                                        .padding(10.dp)
+                                                )
+                                            }
+                                        }
+                                        Spacer(Modifier.height(10.dp))
+                                        Text(
+                                            text = "Choose one photo or video for this frame. Videos loop at your selected frame rate.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = palette.textSecondary,
+                                            modifier = Modifier.padding(horizontal = 4.dp)
+                                        )
+                                    }
+                                }
+
+                                // Media Selection Actions
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    GlassButton(
+                                        text = "Choose photo",
+                                        leadingIcon = Icons.Outlined.Image,
+                                        primary = false,
+                                        onClick = { imagePicker.launch(arrayOf("image/*")) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    GlassButton(
+                                        text = "Choose video",
+                                        leadingIcon = Icons.Outlined.Videocam,
+                                        primary = false,
+                                        onClick = { videoPicker.launch(arrayOf("video/mp4")) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+
+                                // Frame Rate Control
+                                GlassCard(
+                                    shape = RoundedCornerShape(GlassRadii.Card),
+                                    tier = GlassTier.Thin
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Speed,
+                                                contentDescription = null,
+                                                tint = palette.accent,
+                                                modifier = Modifier.size(19.dp)
+                                            )
+                                            Text(
+                                                text = "Video frame rate",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = palette.textPrimary
+                                            )
+                                        }
+                                        GlassSegmentedControl(
+                                            options = fpsOptions.map { "$it FPS" },
+                                            selectedOption = "$selectedFpsState FPS",
+                                            onOptionSelected = { label ->
+                                                selectedFpsState = label.removeSuffix(" FPS").toIntOrNull() ?: 12
+                                            }
+                                        )
+                                        Text(
+                                            text = "Higher frame rates may use more battery and launcher resources.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = palette.textTertiary
+                                        )
+                                        GlassButton(
+                                            text = "Save frame rate",
+                                            primary = false,
+                                            height = 44.dp,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            onClick = { saveFrameRate(showToast = true) }
+                                        )
+                                    }
+                                }
+
+                                if (selectedFileState != null) {
+                                    GlassButton(
+                                        text = "Remove media",
+                                        leadingIcon = Icons.Outlined.DeleteOutline,
+                                        primary = false,
+                                        danger = true,
+                                        onClick = { showRemoveConfirm = true },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+
+                            GlassButton(
+                                text = "Done",
+                                onClick = {
+                                    saveFrameRate(showToast = false)
+                                    finish()
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 16.dp)
+                            )
                         }
-                        android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
-                            view.scaleX = 1f
-                            view.scaleY = 1f
-                            backgroundTintList = normalTint
+
+                        if (showRemoveConfirm && selectedFileState != null) {
+                            val name = selectedFileState!!.name
+                            GlassDialog(onDismissRequest = { showRemoveConfirm = false }) {
+                                Text(
+                                    text = "Remove selected media?",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = palette.textPrimary,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = name.substringBeforeLast('.'),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = palette.textSecondary,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Spacer(Modifier.height(18.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    GlassButton(
+                                        text = "Cancel",
+                                        primary = false,
+                                        onClick = { showRemoveConfirm = false },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    GlassButton(
+                                        text = "Remove",
+                                        danger = true,
+                                        onClick = {
+                                            File(dir, name).delete()
+                                            prefs.edit {
+                                                remove("media_$widgetId")
+                                                remove("video_$widgetId")
+                                                remove("images_$widgetId")
+                                            }
+                                            showRemoveConfirm = false
+                                            refresh()
+                                            MediaWidgetProvider.refresh(this@MediaWidgetManageActivity)
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
                         }
                     }
-                    false
                 }
-                setOnClickListener { action() }
-            }, LinearLayout.LayoutParams(-1, -2))
+            }
         }
-        button("Choose photo") { pick(video = false) }
-        button("Choose video") { pick(video = true) }
-        button("Save frame rate") { saveFrameRate() }
-        button("Remove media") { removeMedia() }
-        button("Done") {
-            saveFrameRate(showToast = false)
-            finish()
-        }
-
-        setContentView(ScrollView(this).apply { addView(root) })
-        refresh()
     }
 
     private fun animateWidgetPress() {
@@ -124,22 +412,16 @@ class MediaWidgetManageActivity : Activity() {
     }
 
     private fun refresh() {
-        val name = selectedFileName()
-        summary.text = if (name == null) {
-            "No media selected"
-        } else {
-            val type = if (name.substringAfterLast('.', "").equals("mp4", true)) "Video" else "Photo"
-            "Selected $type:\n${name.substringBeforeLast('.')}"
-        }
+        selectedFileState = selectedFileName()?.let { File(dir, it) }
     }
 
     private fun saveFrameRate(showToast: Boolean = true) {
-        val fps = fpsOptions[fpsPicker.selectedItemPosition.coerceIn(0, fpsOptions.lastIndex)]
-        prefs.edit().putInt("fps_$widgetId", fps).apply()
+        val fps = selectedFpsState.coerceIn(8, 30)
+        prefs.edit { putInt("fps_$widgetId", fps) }
 
         val selected = selectedFileName()
         if (selected?.endsWith(".mp4", true) == true) {
-            androidx.core.content.ContextCompat.startForegroundService(
+            ContextCompat.startForegroundService(
                 this,
                 Intent(this, MediaWidgetPlaybackService::class.java)
             )
@@ -149,44 +431,8 @@ class MediaWidgetManageActivity : Activity() {
         }
     }
 
-    private fun pick(video: Boolean) {
-        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = if (video) "video/mp4" else "image/*"
-            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-        }
-        startActivityForResult(picker, if (video) REQUEST_VIDEO else REQUEST_IMAGE)
-    }
-
-    private fun removeMedia() {
-        val name = selectedFileName() ?: return
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Remove selected media?")
-            .setMessage(name.substringBeforeLast('.'))
-            .setPositiveButton("Remove") { _, _ ->
-                File(dir, name).delete()
-                prefs.edit()
-                    .remove("media_$widgetId")
-                    .remove("video_$widgetId")
-                    .remove("images_$widgetId")
-                    .apply()
-                refresh()
-                MediaWidgetProvider.refresh(this)
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    @Deprecated("Media picker result")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (resultCode != RESULT_OK || data == null) return
-        if (requestCode != REQUEST_IMAGE && requestCode != REQUEST_VIDEO) return
-
+    private fun handlePickedUri(uri: android.net.Uri, isVideo: Boolean) {
         try {
-            val uri = data.data ?: data.clipData?.getItemAt(0)?.uri ?: return
-            val isVideo = requestCode == REQUEST_VIDEO
             val mime = contentResolver.getType(uri).orEmpty()
             val extension = if (isVideo) "mp4" else when (mime) {
                 "image/png" -> "png"
@@ -211,20 +457,17 @@ class MediaWidgetManageActivity : Activity() {
             }
             oldNames.forEach { if (it != target.name) File(dir, it).delete() }
 
-            val editor = prefs.edit()
-                .putString("media_$widgetId", target.name)
-                .remove("images_$widgetId")
-            if (isVideo) {
-                editor.putString("video_$widgetId", target.name)
-            } else {
-                editor.remove("video_$widgetId")
+            prefs.edit {
+                putString("media_$widgetId", target.name)
+                remove("images_$widgetId")
+                if (isVideo) putString("video_$widgetId", target.name)
+                else remove("video_$widgetId")
             }
-            editor.apply()
 
             MediaWidgetProvider.refresh(this)
             refresh()
             if (isVideo) {
-                androidx.core.content.ContextCompat.startForegroundService(
+                ContextCompat.startForegroundService(
                     this,
                     Intent(this, MediaWidgetPlaybackService::class.java)
                 )
@@ -236,10 +479,5 @@ class MediaWidgetManageActivity : Activity() {
                 Toast.LENGTH_LONG
             ).show()
         }
-    }
-
-    companion object {
-        private const val REQUEST_IMAGE = 61
-        private const val REQUEST_VIDEO = 62
     }
 }

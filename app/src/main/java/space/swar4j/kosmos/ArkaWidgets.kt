@@ -13,6 +13,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.graphics.Bitmap
+import android.graphics.Color as AndroidColor
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Handler
@@ -20,15 +21,65 @@ import android.os.HandlerThread
 import android.os.SystemClock
 import android.os.IBinder
 import android.view.View
-import android.widget.Button
-import android.widget.LinearLayout
 import android.widget.RemoteViews
-import android.widget.TextView
-import android.widget.Spinner
-import android.widget.ArrayAdapter
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Wallpaper
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import coil.compose.AsyncImage
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -301,33 +352,131 @@ class MediaWidgetProvider : AppWidgetProvider() {
         }
     }
 }
-class MediaWidgetActionsActivity : Activity() {
+class MediaWidgetActionsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         val prefs = getSharedPreferences("arka_media_widgets", MODE_PRIVATE)
         val name = prefs.getString("media_$id", null)
         val file = name?.let { File(File(filesDir, "widget_media"), it) }
         val exists = file?.isFile == true
-        val options = if (exists) arrayOf("Open Gallery", "Set as wallpaper", "Settings")
-            else arrayOf("Open Gallery", "Set as wallpaper", "Settings")
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Photo frame")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> if (exists) {
-                        startActivity(Intent(this, MediaWidgetViewerActivity::class.java)
-                            .putExtra(MediaWidgetViewerActivity.EXTRA_FILE, file!!.absolutePath))
-                    } else android.widget.Toast.makeText(this, "Choose a photo or video in Settings first", android.widget.Toast.LENGTH_SHORT).show()
-                    1 -> if (exists) applyWidgetWallpaper(file!!) else
-                        android.widget.Toast.makeText(this, "Choose a photo or video in Settings first", android.widget.Toast.LENGTH_SHORT).show()
-                    2 -> startActivity(Intent(this, MediaWidgetConfigureActivity::class.java)
-                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+        val themeMode = getSharedPreferences("arka_settings", MODE_PRIVATE)
+            .getString("theme_mode", "default") ?: "default"
+
+        setContent {
+            KosmosTheme(themeMode = themeMode) {
+                val palette = LocalGlassPalette.current
+                DisposableEffect(palette.isDark) {
+                    val style = if (palette.isDark) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    }
+                    enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                    onDispose {}
                 }
-                finish()
+                CompositionLocalProvider(
+                    LocalIndication provides LiquidGlassPressIndication(if (palette.isDark) Color.White else palette.accent)
+                ) {
+                    AmbientGlassBackdrop(activeTab = "Presets") {
+                        GlassBottomSheet(onDismissRequest = { finish() }) {
+                            Text(
+                                text = "Photo frame",
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = palette.textPrimary,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = if (exists) file!!.nameWithoutExtension else "No media selected yet",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = palette.textSecondary,
+                                modifier = Modifier.fillMaxWidth(),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            val actions = listOf(
+                                Triple("Open Gallery", Icons.Outlined.PhotoLibrary) {
+                                    if (exists) {
+                                        startActivity(
+                                            Intent(this@MediaWidgetActionsActivity, MediaWidgetViewerActivity::class.java)
+                                                .putExtra(MediaWidgetViewerActivity.EXTRA_FILE, file!!.absolutePath)
+                                        )
+                                    } else {
+                                        android.widget.Toast.makeText(
+                                            this@MediaWidgetActionsActivity,
+                                            "Choose a photo or video in Settings first",
+                                            android.widget.Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                    finish()
+                                },
+                                Triple("Set as wallpaper", Icons.Outlined.Wallpaper) {
+                                    if (exists) {
+                                        applyWidgetWallpaper(file!!)
+                                    } else {
+                                        android.widget.Toast.makeText(
+                                            this@MediaWidgetActionsActivity,
+                                            "Choose a photo or video in Settings first",
+                                            android.widget.Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                    finish()
+                                },
+                                Triple("Settings", Icons.Outlined.Settings) {
+                                    startActivity(
+                                        Intent(this@MediaWidgetActionsActivity, MediaWidgetConfigureActivity::class.java)
+                                            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                                    )
+                                    finish()
+                                }
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                actions.forEach { (label, icon, onAction) ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .liquidGlass(
+                                                shape = RoundedCornerShape(GlassRadii.Control),
+                                                tier = GlassTier.Regular,
+                                                elevation = 2.dp
+                                            )
+                                            .clickable(onClick = onAction)
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(38.dp)
+                                                .clip(CircleShape)
+                                                .background(palette.accent.copy(alpha = 0.2f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(icon, contentDescription = null, tint = palette.accent, modifier = Modifier.size(20.dp))
+                                        }
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = palette.textPrimary
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(14.dp))
+                            GlassButton(
+                                text = "Close",
+                                primary = false,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = { finish() }
+                            )
+                        }
+                    }
+                }
             }
-            .setOnCancelListener { finish() }
-            .show()
+        }
     }
 
     private fun applyWidgetWallpaper(source: File) {
@@ -351,138 +500,267 @@ class MediaWidgetActionsActivity : Activity() {
     }
 }
 
-class MediaWidgetConfigureActivity : Activity() {
-    private lateinit var fpsPicker: Spinner
+class MediaWidgetConfigureActivity : ComponentActivity() {
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+    private val fpsOptions = listOf(8, 12, 16, 24, 30)
+    private var selectedFpsState by mutableIntStateOf(12)
+    private var currentFileState by mutableStateOf<File?>(null)
+
+    private val mediaPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) handlePickedMedia(uri)
+    }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         setResult(RESULT_CANCELED)
         val prefs = getSharedPreferences("arka_media_widgets", MODE_PRIVATE)
-        val theme = getSharedPreferences("arka_settings", MODE_PRIVATE).getString("theme_mode", "default") ?: "default"
-        val (background, surface, foreground, accent) = when (theme) {
-            "light" -> intArrayOf(0xFFF7F7F7.toInt(), 0xFFFFFFFF.toInt(), 0xFF202124.toInt(), 0xFF3867D6.toInt())
-            "forest" -> intArrayOf(0xFF07140D.toInt(), 0xFF10251A.toInt(), 0xFFE2F3E4.toInt(), 0xFF9BCB9D.toInt())
-            "dark" -> intArrayOf(0xFF000000.toInt(), 0xFF101010.toInt(), 0xFFFFE9C7.toInt(), 0xFFFFD08A.toInt())
-            else -> intArrayOf(0xFF090A0D.toInt(), 0xFF15171C.toInt(), 0xFFFFE9C7.toInt(), 0xFFFFB547.toInt())
-        }
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(24, 24, 24, 24)
-            setBackgroundColor(background)
-        }
-        val scroll = android.widget.ScrollView(this)
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(4, 8, 4, 20)
-        }
-        content.addView(TextView(this).apply {
-            text = "Photo frame settings"
-            textSize = 25f
-            setTextColor(foreground)
-            setPadding(0, 4, 0, 8)
-        })
-        content.addView(TextView(this).apply {
-            text = "Choose what appears in your home-screen frame and how videos animate."
-            textSize = 14f
-            setTextColor(foreground)
-            alpha = 0.8f
-            setPadding(0, 0, 0, 20)
-        })
-        val currentName = prefs.getString("media_$widgetId", null)
-        content.addView(TextView(this).apply {
-            text = if (currentName == null) "No media selected" else "Current media: ${currentName.substringBeforeLast('.')}"
-            textSize = 15f
-            setTextColor(foreground)
-            setPadding(16, 18, 16, 18)
-            setBackgroundColor(surface)
-        })
-        content.addView(TextView(this).apply {
-            text = "VIDEO FRAME RATE"
-            textSize = 12f
-            setTextColor(accent)
-            setPadding(0, 24, 0, 8)
-        })
-        fpsPicker = Spinner(this)
-        val fpsOptions = listOf(8, 12, 16, 24, 30)
-        fpsPicker.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, fpsOptions.map { "$it FPS" })
         val savedFps = prefs.getInt("fps_$widgetId", 12)
-        fpsPicker.setSelection(fpsOptions.indexOf(savedFps).takeIf { it >= 0 } ?: 1)
-        content.addView(fpsPicker)
-        content.addView(TextView(this).apply {
-            text = "Higher frame rates may use more battery and launcher resources."
-            textSize = 12f
-            setTextColor(foreground)
-            alpha = 0.7f
-            setPadding(0, 6, 0, 20)
-        })
-        fun actionButton(label: String, filled: Boolean = false, action: () -> Unit) {
-            content.addView(Button(this).apply {
-                text = label
-                setTextColor(if (filled) background else foreground)
-                if (android.os.Build.VERSION.SDK_INT >= 21) backgroundTintList =
-                    android.content.res.ColorStateList.valueOf(if (filled) accent else surface)
-                val normalTint = backgroundTintList
-                setOnTouchListener { view, event ->
-                    when (event.actionMasked) {
-                        android.view.MotionEvent.ACTION_DOWN -> {
-                            view.scaleX = 0.95f
-                            view.scaleY = 0.95f
-                            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF777777.toInt())
-                        }
-                        android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
-                            view.scaleX = 1f
-                            view.scaleY = 1f
-                            backgroundTintList = normalTint
+        selectedFpsState = if (savedFps in fpsOptions) savedFps else 12
+        refreshCurrentFile()
+        val themeMode = getSharedPreferences("arka_settings", MODE_PRIVATE)
+            .getString("theme_mode", "default") ?: "default"
+
+        setContent {
+            KosmosTheme(themeMode = themeMode) {
+                val palette = LocalGlassPalette.current
+                DisposableEffect(palette.isDark) {
+                    val style = if (palette.isDark) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    }
+                    enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                    onDispose {}
+                }
+                CompositionLocalProvider(
+                    LocalIndication provides LiquidGlassPressIndication(if (palette.isDark) Color.White else palette.accent)
+                ) {
+                    AmbientGlassBackdrop(activeTab = "Presets") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .statusBarsPadding()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 16.dp)
+                        ) {
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .liquidGlass(
+                                        shape = RoundedCornerShape(GlassRadii.Pill),
+                                        tier = GlassTier.Thin,
+                                        elevation = 8.dp
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                GlassIconButton(
+                                    onClick = { finish() },
+                                    icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                                    contentDescription = "Back",
+                                    size = 40.dp,
+                                    iconSize = 20.dp,
+                                    tier = GlassTier.Regular
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Photo frame settings",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = palette.textPrimary
+                                    )
+                                    Text(
+                                        text = "Configure your home-screen frame",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = palette.textTertiary
+                                    )
+                                }
+                            }
+
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(vertical = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                val file = currentFileState
+                                val isVideo = file?.extension?.equals("mp4", true) == true
+                                GlassCard(
+                                    shape = RoundedCornerShape(GlassRadii.Hero),
+                                    tier = GlassTier.Thin
+                                ) {
+                                    Column(Modifier.padding(12.dp)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .aspectRatio(1.35f)
+                                                .clip(RoundedCornerShape(GlassRadii.InnerMedia))
+                                                .background(palette.glassUltraThin),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (file != null && !isVideo) {
+                                                AsyncImage(
+                                                    model = file,
+                                                    contentDescription = file.name,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    contentScale = ContentScale.Crop
+                                                )
+                                            } else if (file != null && isVideo) {
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.PlayCircle,
+                                                        contentDescription = null,
+                                                        tint = palette.accent,
+                                                        modifier = Modifier.size(48.dp)
+                                                    )
+                                                    Text(
+                                                        text = file.nameWithoutExtension,
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        color = palette.textPrimary,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            } else {
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                                ) {
+                                                    Image(
+                                                        painter = painterResource(R.drawable.arka_logo),
+                                                        contentDescription = "Arka",
+                                                        modifier = Modifier
+                                                            .size(64.dp)
+                                                            .clip(RoundedCornerShape(18.dp)),
+                                                        contentScale = ContentScale.Crop
+                                                    )
+                                                    Text(
+                                                        text = "No media selected",
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        color = palette.textSecondary
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Spacer(Modifier.height(10.dp))
+                                        Text(
+                                            text = "Choose what appears in your home-screen frame and how videos animate.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = palette.textSecondary,
+                                            modifier = Modifier.padding(horizontal = 4.dp)
+                                        )
+                                    }
+                                }
+
+                                GlassButton(
+                                    text = "Choose photo or video",
+                                    leadingIcon = Icons.Outlined.PhotoLibrary,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { mediaPicker.launch(arrayOf("image/*", "video/mp4")) }
+                                )
+
+                                GlassCard(
+                                    shape = RoundedCornerShape(GlassRadii.Card),
+                                    tier = GlassTier.Thin
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Speed,
+                                                contentDescription = null,
+                                                tint = palette.accent,
+                                                modifier = Modifier.size(19.dp)
+                                            )
+                                            Text(
+                                                text = "Video frame rate",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = palette.textPrimary
+                                            )
+                                        }
+                                        GlassSegmentedControl(
+                                            options = fpsOptions.map { "$it" },
+                                            selectedOption = "$selectedFpsState",
+                                            onOptionSelected = { selectedFpsState = it.toIntOrNull() ?: 12 }
+                                        )
+                                        Text(
+                                            text = "$selectedFpsState FPS • Higher frame rates may use more battery and launcher resources.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = palette.textTertiary
+                                        )
+                                    }
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                GlassButton(
+                                    text = "Save settings",
+                                    primary = false,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        saveSettings()
+                                        android.widget.Toast.makeText(
+                                            this@MediaWidgetConfigureActivity,
+                                            "Widget settings saved",
+                                            android.widget.Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                )
+                                GlassButton(
+                                    text = "Done",
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        saveSettings()
+                                        finish()
+                                    }
+                                )
+                            }
                         }
                     }
-                    false
                 }
-                setOnClickListener { action() }
-            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
+            }
         }
-        actionButton("Choose photo or video", true) { openMediaPicker() }
-        actionButton("Save settings") {
-            saveSettings()
-        }
-        actionButton("Done") {
-            saveSettings()
-            finish()
-        }
-        scroll.addView(content)
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        setContentView(root)
+    }
+
+    private fun refreshCurrentFile() {
+        val currentName = getSharedPreferences("arka_media_widgets", MODE_PRIVATE).getString("media_$widgetId", null)
+        currentFileState = currentName?.let { File(File(filesDir, "widget_media"), it) }?.takeIf { it.isFile }
     }
 
     private fun saveSettings() {
-        val fps = listOf(8, 12, 16, 24, 30)[fpsPicker.selectedItemPosition]
-        getSharedPreferences("arka_media_widgets", MODE_PRIVATE).edit()
-            .putInt("fps_$widgetId", fps).apply()
+        val fps = selectedFpsState.coerceIn(8, 30)
+        getSharedPreferences("arka_media_widgets", MODE_PRIVATE).edit {
+            putInt("fps_$widgetId", fps)
+        }
         MediaWidgetProvider.update(this, AppWidgetManager.getInstance(this), widgetId)
         val currentName = getSharedPreferences("arka_media_widgets", MODE_PRIVATE).getString("media_$widgetId", null)
         if (currentName?.endsWith(".mp4", true) == true) {
-            androidx.core.content.ContextCompat.startForegroundService(this,
-                Intent(this, MediaWidgetPlaybackService::class.java))
+            ContextCompat.startForegroundService(
+                this,
+                Intent(this, MediaWidgetPlaybackService::class.java)
+            )
         }
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
     }
 
-    private fun openMediaPicker() {
-        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "*/*"
-            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/mp4"))
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-        }
-        startActivityForResult(picker, 41)
-    }
-
-    @Deprecated("Used for the widget media picker result")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != 41 || resultCode != RESULT_OK) return
-        val uri = data?.data ?: return
+    private fun handlePickedMedia(uri: Uri) {
         val mime = contentResolver.getType(uri)
         val extension = when (mime) {
             "video/mp4" -> "mp4"
@@ -502,47 +780,119 @@ class MediaWidgetConfigureActivity : Activity() {
                         val count = input.read(buffer)
                         if (count < 0) break
                         total += count
-                        if (extension == "mp4" && total > 10L * 1024L * 1024L) throw IllegalArgumentException("Videos must be 10 MB or smaller")
+                        if (extension == "mp4" && total > 10L * 1024L * 1024L) {
+                            throw IllegalArgumentException("Videos must be 10 MB or smaller")
+                        }
                         output.write(buffer, 0, count)
                     }
                 }
             } ?: throw IllegalStateException("Could not open selected media")
-            val fps = listOf(8, 12, 16, 24, 30)[fpsPicker.selectedItemPosition]
-            getSharedPreferences("arka_media_widgets", MODE_PRIVATE).edit()
-                .putString("media_$widgetId", target.name).putInt("fps_$widgetId", fps).apply()
+            val fps = selectedFpsState.coerceIn(8, 30)
+            getSharedPreferences("arka_media_widgets", MODE_PRIVATE).edit {
+                putString("media_$widgetId", target.name)
+                putInt("fps_$widgetId", fps)
+            }
             MediaWidgetProvider.update(this, AppWidgetManager.getInstance(this), widgetId)
-            if (extension == "mp4") androidx.core.content.ContextCompat.startForegroundService(this,
-                Intent(this, MediaWidgetPlaybackService::class.java))
+            if (extension == "mp4") {
+                ContextCompat.startForegroundService(
+                    this,
+                    Intent(this, MediaWidgetPlaybackService::class.java)
+                )
+            }
             setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
-            recreate()
+            refreshCurrentFile()
         } catch (error: Exception) {
-            android.widget.Toast.makeText(this, error.message ?: "Couldn't load selected media", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(
+                this,
+                error.message ?: "Couldn't load selected media",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
         }
     }
 }
 
-class MediaWidgetViewerActivity : Activity() {
+class MediaWidgetViewerActivity : ComponentActivity() {
     private var player: ExoPlayer? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        )
         super.onCreate(savedInstanceState)
         val file = intent.getStringExtra(EXTRA_FILE)?.let(::File) ?: run { finish(); return }
         if (!file.isFile) { finish(); return }
-        if (file.extension.equals("mp4", true)) {
-            val playerView = PlayerView(this)
-            setContentView(playerView)
+        val isVideo = file.extension.equals("mp4", true)
+        if (isVideo) {
             player = ExoPlayer.Builder(this).build().also {
-                playerView.player = it
                 it.setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
                 it.prepare()
                 it.playWhenReady = true
             }
-        } else {
-            setContentView(android.widget.ImageView(this).apply {
-                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                setImageURI(Uri.fromFile(file))
-                setBackgroundColor(android.graphics.Color.BLACK)
-            })
+        }
+        val themeMode = getSharedPreferences("arka_settings", MODE_PRIVATE)
+            .getString("theme_mode", "default") ?: "default"
+
+        setContent {
+            KosmosTheme(themeMode = if (themeMode == "light") "dark" else themeMode) {
+                val palette = LocalGlassPalette.current
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black)
+                ) {
+                    if (isVideo && player != null) {
+                        AndroidView(
+                            factory = { ctx ->
+                                PlayerView(ctx).apply { this.player = this@MediaWidgetViewerActivity.player }
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        AsyncImage(
+                            model = file,
+                            contentDescription = file.nameWithoutExtension,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .liquidGlass(
+                                shape = RoundedCornerShape(GlassRadii.Pill),
+                                tier = GlassTier.Chrome,
+                                elevation = 10.dp
+                            )
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        GlassIconButton(
+                            onClick = { finish() },
+                            icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = "Back",
+                            size = 38.dp,
+                            iconSize = 19.dp,
+                            tier = GlassTier.Thin
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = file.nameWithoutExtension,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        GlassBadge(
+                            text = if (isVideo) "Video" else "Photo",
+                            modifier = Modifier.padding(end = 6.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 

@@ -1,10 +1,14 @@
 package space.swar4j.kosmos
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,60 +16,270 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.OpenInFull
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Wallpaper
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 
 @Composable
+fun HomeHeroSpotlight(
+    wallpaper: StoredWallpaper?,
+    totalSaved: Int,
+    onPreview: (StoredWallpaper) -> Unit,
+    onApply: (StoredWallpaper) -> Unit,
+    onExplore: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalGlassPalette.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(GlassRadii.Hero)
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(238.dp)
+            .glassPressScale(interactionSource, pressedScale = 0.98f)
+            .liquidGlass(
+                shape = shape,
+                tier = GlassTier.Regular,
+                elevation = 14.dp,
+                borderAlphaMultiplier = 1.15f
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LiquidGlassPressIndication(Color.White),
+                onClick = { if (wallpaper != null) onPreview(wallpaper) else onExplore() }
+            )
+    ) {
+        if (wallpaper != null) {
+            AsyncImage(
+                model = wallpaper.thumbnail,
+                contentDescription = wallpaper.title,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+            // Adaptive gradient scrim for crisp legibility over bright or dark artwork
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to Color.Black.copy(alpha = 0.14f),
+                                0.42f to Color.Black.copy(alpha = 0.18f),
+                                0.72f to Color.Black.copy(alpha = 0.62f),
+                                1.0f to Color.Black.copy(alpha = 0.86f)
+                            )
+                        )
+                    )
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                palette.accent.copy(alpha = if (palette.isDark) 0.42f else 0.30f),
+                                palette.accentSecondary.copy(alpha = if (palette.isDark) 0.34f else 0.25f),
+                                if (palette.isDark) Color(0xFF14111E) else Color(0xFF282B3A)
+                            )
+                        )
+                    )
+            )
+            Image(
+                painter = painterResource(R.drawable.arka_logo),
+                contentDescription = "Arka",
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(20.dp)
+                    .size(92.dp)
+                    .clip(RoundedCornerShape(24.dp)),
+                contentScale = ContentScale.Crop,
+                alpha = 0.92f
+            )
+        }
+
+        // Top-left floating frosted status badge
+        GlassBadge(
+            text = if (wallpaper != null) {
+                if (wallpaper.isAnimated) "Live Spotlight" else "Featured"
+            } else {
+                "Arka Studio"
+            },
+            containerColor = palette.imageBadgeFill,
+            contentColor = palette.imageBadgeText,
+            borderColor = palette.imageBadgeBorder,
+            leadingIcon = if (wallpaper?.isAnimated == true) Icons.Outlined.PlayCircle else Icons.Rounded.AutoAwesome,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(14.dp)
+        )
+
+        if (totalSaved > 0 && wallpaper != null) {
+            GlassBadge(
+                text = "$totalSaved saved",
+                containerColor = palette.imageBadgeFill,
+                contentColor = Color.White.copy(alpha = 0.92f),
+                borderColor = palette.imageBadgeBorder,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(14.dp)
+            )
+        }
+
+        // Bottom content & floating liquid glass CTA
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 16.dp)
+        ) {
+            Text(
+                text = wallpaper?.title ?: "Craft your screen",
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = if (wallpaper != null) {
+                    if (wallpaper.isAnimated) "Ready to preview as live wallpaper" else "Tap to inspect or apply instantly"
+                } else {
+                    "Import photos, looping videos, or explore curated art"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.80f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (wallpaper != null) {
+                    GlassButton(
+                        text = if (wallpaper.isAnimated) "Preview" else "Apply",
+                        leadingIcon = Icons.Outlined.Wallpaper,
+                        onClick = { onApply(wallpaper) },
+                        height = 40.dp,
+                        contentPadding = PaddingValues(horizontal = 16.dp)
+                    )
+                    GlassButton(
+                        text = "Details",
+                        onClick = { onPreview(wallpaper) },
+                        primary = false,
+                        height = 40.dp,
+                        contentPadding = PaddingValues(horizontal = 14.dp)
+                    )
+                } else {
+                    GlassButton(
+                        text = "Explore Discover",
+                        leadingIcon = Icons.Outlined.AutoAwesome,
+                        onClick = onExplore,
+                        height = 42.dp,
+                        contentPadding = PaddingValues(horizontal = 18.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun HomeActionCard(
     title: String,
-    icon: @Composable () -> Unit,
+    icon: ImageVector,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    Card(
-        modifier = modifier.height(142.dp).clickable(enabled = enabled, onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    val palette = LocalGlassPalette.current
+    GlassCard(
+        modifier = modifier.height(118.dp),
+        shape = RoundedCornerShape(GlassRadii.Tile),
+        tier = GlassTier.Thin,
+        enabled = enabled,
+        onClick = onClick
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(12.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.Start
         ) {
             Box(
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier
+                    .size(40.dp)
+                    .liquidGlass(
+                        shape = CircleShape,
+                        tier = GlassTier.Regular,
+                        tintOverride = palette.accent.copy(alpha = if (palette.isDark) 0.22f else 0.16f),
+                        elevation = 0.dp,
+                        borderAlphaMultiplier = 0.85f
+                    ),
                 contentAlignment = Alignment.Center
-            ) { icon() }
-            Text(title, style = MaterialTheme.typography.labelLarge,
-                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (enabled) palette.accent else palette.textTertiary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (enabled) palette.textPrimary else palette.textTertiary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.textTertiary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 }
@@ -82,48 +296,200 @@ fun MiniWallpaperTile(
     onRemove: () -> Unit = {},
     favourite: Boolean = false
 ) {
+    val palette = LocalGlassPalette.current
     var menuExpanded by remember { mutableStateOf(false) }
     var showRenameDialog by remember { mutableStateOf(false) }
-    var renameText by remember { mutableStateOf(wallpaper.title) }
-    Card(
+    var renameText by remember(wallpaper.file.name) { mutableStateOf(wallpaper.title) }
+    val interactionSource = remember { MutableInteractionSource() }
+
+    GlassCard(
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(GlassRadii.Tile),
+        tier = GlassTier.Thin
     ) {
         Column {
-            Box {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(0.95f)
+                    .padding(6.dp)
+                    .clip(RoundedCornerShape(GlassRadii.InnerMedia))
+                    .glassPressScale(interactionSource, pressedScale = 0.97f)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = LiquidGlassPressIndication(Color.White),
+                        onClick = onClick
+                    )
+            ) {
                 AsyncImage(
                     model = wallpaper.thumbnail,
                     contentDescription = wallpaper.title,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(1.05f).clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).clickable(onClick = onClick),
+                    modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
-                Box(Modifier.align(Alignment.TopEnd)) {
-                    IconButton(onClick = { menuExpanded = true }) {
-                        Icon(Icons.Outlined.MoreVert, contentDescription = "Wallpaper options")
+                // Subtle top scrim so floating controls stay legible on bright wallpapers
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Black.copy(alpha = 0.36f), Color.Transparent)
+                            )
+                        )
+                )
+                if (favourite) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(8.dp)
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(palette.imageBadgeFill)
+                            .clickable(onClick = onFavourite),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Favorite,
+                            contentDescription = "Saved favorite",
+                            tint = Color(0xFFFF6B8A),
+                            modifier = Modifier.size(16.dp)
+                        )
                     }
-                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                        DropdownMenuItem(text = { Text("Open") }, onClick = { menuExpanded = false; onClick() })
-                        DropdownMenuItem(text = { Text("Apply") }, onClick = { menuExpanded = false; onApply() })
-                        DropdownMenuItem(text = { Text("Save to Presets") }, onClick = { menuExpanded = false; onSavePreset() })
-                        DropdownMenuItem(text = { Text("Rename") }, onClick = { renameText = wallpaper.title; menuExpanded = false; showRenameDialog = true })
-                        DropdownMenuItem(text = { Text(if (favourite) "Remove from Favourites" else "Favourite") }, onClick = { menuExpanded = false; onFavourite() })
-                        DropdownMenuItem(text = { Text("Remove") }, onClick = { menuExpanded = false; onRemove() })
+                }
+                if (wallpaper.isAnimated) {
+                    GlassBadge(
+                        text = "Live",
+                        leadingIcon = Icons.Outlined.PlayCircle,
+                        containerColor = palette.imageBadgeFill,
+                        contentColor = Color.White,
+                        borderColor = palette.imageBadgeBorder,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(8.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                ) {
+                    GlassIconButton(
+                        onClick = { menuExpanded = true },
+                        icon = Icons.Outlined.MoreVert,
+                        contentDescription = "Wallpaper options",
+                        size = 32.dp,
+                        iconSize = 18.dp,
+                        tintOverride = palette.imageBadgeFill,
+                        iconTint = Color.White
+                    )
+                    GlassDropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        GlassDropdownMenuItem(
+                            text = "Open",
+                            leadingIcon = Icons.Outlined.OpenInFull,
+                            onClick = { menuExpanded = false; onClick() }
+                        )
+                        GlassDropdownMenuItem(
+                            text = "Apply",
+                            leadingIcon = Icons.Outlined.Wallpaper,
+                            onClick = { menuExpanded = false; onApply() }
+                        )
+                        GlassDropdownMenuItem(
+                            text = "Save to Presets",
+                            leadingIcon = Icons.Outlined.BookmarkAdd,
+                            onClick = { menuExpanded = false; onSavePreset() }
+                        )
+                        GlassDropdownMenuItem(
+                            text = "Rename",
+                            leadingIcon = Icons.Outlined.Edit,
+                            enabled = !wallpaper.isPreset,
+                            onClick = { renameText = wallpaper.title; menuExpanded = false; showRenameDialog = true }
+                        )
+                        GlassDropdownMenuItem(
+                            text = if (favourite) "Remove from Favourites" else "Favourite",
+                            leadingIcon = if (favourite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                            onClick = { menuExpanded = false; onFavourite() }
+                        )
+                        if (!wallpaper.isPreset) {
+                            GlassDivider(Modifier.padding(vertical = 4.dp))
+                            GlassDropdownMenuItem(
+                                text = "Remove",
+                                leadingIcon = Icons.Outlined.DeleteOutline,
+                                destructive = true,
+                                onClick = { menuExpanded = false; onRemove() }
+                            )
+                        }
                     }
                 }
             }
-            Text(wallpaper.title, modifier = Modifier.padding(10.dp),
-                style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 11.dp)
+            ) {
+                Text(
+                    text = wallpaper.title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = when {
+                        wallpaper.isPreset -> "Preinstalled"
+                        wallpaper.isAnimated -> "Animated"
+                        else -> "Photo"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.textTertiary,
+                    maxLines = 1
+                )
+            }
         }
     }
+
     if (showRenameDialog) {
-        AlertDialog(
-            onDismissRequest = { showRenameDialog = false },
-            title = { Text("Rename wallpaper") },
-            text = { OutlinedTextField(value = renameText, onValueChange = { renameText = it }, singleLine = true, label = { Text("Name") }) },
-            confirmButton = { TextButton(onClick = { val value = renameText.trim(); if (value.isNotEmpty()) onRename(value); showRenameDialog = false }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { showRenameDialog = false }) { Text("Cancel") } }
-        )
+        GlassDialog(onDismissRequest = { showRenameDialog = false }) {
+            Text(
+                text = "Rename wallpaper",
+                style = MaterialTheme.typography.titleLarge,
+                color = palette.textPrimary,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(14.dp))
+            GlassTextField(
+                value = renameText,
+                onValueChange = { renameText = it },
+                label = "Name"
+            )
+            Spacer(Modifier.height(18.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                GlassButton(
+                    text = "Cancel",
+                    onClick = { showRenameDialog = false },
+                    primary = false,
+                    height = 46.dp,
+                    modifier = Modifier.weight(1f)
+                )
+                GlassButton(
+                    text = "Save",
+                    onClick = {
+                        val value = renameText.trim()
+                        if (value.isNotEmpty()) onRename(value)
+                        showRenameDialog = false
+                    },
+                    enabled = renameText.trim().isNotEmpty(),
+                    height = 46.dp,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
     }
 }
 
@@ -133,45 +499,119 @@ fun PresetTile(
     onApply: () -> Unit,
     onRemove: () -> Unit
 ) {
+    val palette = LocalGlassPalette.current
     var menuExpanded by remember { mutableStateOf(false) }
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    val interactionSource = remember { MutableInteractionSource() }
+
+    GlassCard(
+        shape = RoundedCornerShape(GlassRadii.Tile),
+        tier = GlassTier.Thin
     ) {
         Column {
-            Box {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(0.78f)
+                    .padding(6.dp)
+                    .clip(RoundedCornerShape(GlassRadii.InnerMedia))
+                    .glassPressScale(interactionSource, pressedScale = 0.97f)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = LiquidGlassPressIndication(Color.White),
+                        onClick = onApply
+                    )
+            ) {
                 AsyncImage(
                     model = wallpaper.thumbnail,
                     contentDescription = wallpaper.title,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(0.78f).clickable(onClick = onApply),
+                    modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
-                Box(Modifier.align(Alignment.TopEnd)) {
-                    IconButton(onClick = { menuExpanded = true }) {
-                        Icon(Icons.Outlined.MoreVert, contentDescription = "Preset options")
-                    }
-                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                        DropdownMenuItem(text = { Text("Apply") }, onClick = { menuExpanded = false; onApply() })
+                if (wallpaper.isAnimated) {
+                    GlassBadge(
+                        text = "Live",
+                        leadingIcon = Icons.Outlined.PlayCircle,
+                        containerColor = palette.imageBadgeFill,
+                        contentColor = Color.White,
+                        borderColor = palette.imageBadgeBorder,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(8.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                ) {
+                    GlassIconButton(
+                        onClick = { menuExpanded = true },
+                        icon = Icons.Outlined.MoreVert,
+                        contentDescription = "Preset options",
+                        size = 32.dp,
+                        iconSize = 18.dp,
+                        tintOverride = palette.imageBadgeFill,
+                        iconTint = Color.White
+                    )
+                    GlassDropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        GlassDropdownMenuItem(
+                            text = "Apply",
+                            leadingIcon = Icons.Outlined.Wallpaper,
+                            onClick = { menuExpanded = false; onApply() }
+                        )
                         if (!wallpaper.isPreset) {
-                            DropdownMenuItem(text = { Text("Remove from Presets") }, onClick = { menuExpanded = false; onRemove() })
+                            GlassDivider(Modifier.padding(vertical = 4.dp))
+                            GlassDropdownMenuItem(
+                                text = "Remove from Presets",
+                                leadingIcon = Icons.Outlined.DeleteOutline,
+                                destructive = true,
+                                onClick = { menuExpanded = false; onRemove() }
+                            )
                         }
                     }
                 }
             }
-            Text(wallpaper.title, modifier = Modifier.padding(start = 12.dp, top = 10.dp),
-                style = MaterialTheme.typography.titleSmall, maxLines = 1)
-            androidx.compose.foundation.layout.Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 10.dp)
             ) {
-                TextButton(onClick = onApply) { Text("Apply") }
-                if (wallpaper.isPreset) {
-                    Text("Preinstalled", modifier = Modifier.padding(horizontal = 8.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    TextButton(onClick = onRemove) { Text("Remove") }
+                Text(
+                    text = wallpaper.title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    GlassButton(
+                        text = "Apply",
+                        onClick = onApply,
+                        height = 38.dp,
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (wallpaper.isPreset) {
+                        GlassBadge(text = "Built-in")
+                    } else {
+                        GlassIconButton(
+                            onClick = onRemove,
+                            icon = Icons.Outlined.DeleteOutline,
+                            contentDescription = "Remove from Presets",
+                            size = 38.dp,
+                            iconSize = 18.dp,
+                            iconTint = palette.danger,
+                            tintOverride = palette.dangerContainer
+                        )
+                    }
                 }
             }
         }
@@ -180,33 +620,10 @@ fun PresetTile(
 
 @Composable
 fun GhostWallpaperGrid(modifier: Modifier = Modifier) {
-    val placeholders = (0 until 6).toList()
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 148.dp),
+    GlassLoadingGrid(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        count = 6,
+        contentPadding = PaddingValues(bottom = 120.dp),
         userScrollEnabled = false
-    ) {
-        items(placeholders) {
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Column(Modifier.padding(10.dp)) {
-                    Box(
-                        Modifier.fillMaxWidth().aspectRatio(0.82f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Box(Modifier.fillMaxWidth(0.8f).height(14.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
-                    Spacer(Modifier.height(7.dp))
-                    Box(Modifier.fillMaxWidth(0.5f).height(11.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
-                    Spacer(Modifier.height(12.dp))
-                    Box(Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
-                }
-            }
-        }
-    }
+    )
 }
