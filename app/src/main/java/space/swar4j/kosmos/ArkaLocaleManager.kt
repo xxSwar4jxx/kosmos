@@ -2,6 +2,7 @@ package space.swar4j.kosmos
 
 import android.content.Context
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.LocaleList
 import android.view.View
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.edit
 import java.util.Locale
@@ -118,23 +120,31 @@ object ArkaLocaleManager {
     /**
      * Translates internal WallpaperMetadataStore category keys into localized display names.
      */
-    fun localizedCategory(context: Context, categoryKey: String): String {
-        val resId = when (categoryKey) {
-            "Nature" -> R.string.category_nature
-            "Space" -> R.string.category_space
-            "Abstract" -> R.string.category_abstract
-            "Minimal" -> R.string.category_minimal
-            "Anime" -> R.string.category_anime
-            "Unsorted" -> R.string.category_unsorted
-            else -> return categoryKey
-        }
-        return context.getString(resId)
+    fun localizedCategory(context: Context, categoryKey: String): String =
+        localizedCategory(context.resources, categoryKey)
+
+    fun localizedCategory(resources: Resources, categoryKey: String): String {
+        val resId = categoryStringRes(categoryKey) ?: return categoryKey
+        return resources.getString(resId)
+    }
+
+    fun categoryStringRes(categoryKey: String): Int? = when (categoryKey) {
+        "Nature" -> R.string.category_nature
+        "Space" -> R.string.category_space
+        "Abstract" -> R.string.category_abstract
+        "Minimal" -> R.string.category_minimal
+        "Anime" -> R.string.category_anime
+        "Unsorted" -> R.string.category_unsorted
+        else -> null
     }
 
     /**
      * Translates PlaybackError category keys into localized display names.
      */
-    fun localizedPlaybackError(context: Context, error: PlaybackError): Pair<String, String> {
+    fun localizedPlaybackError(context: Context, error: PlaybackError): Pair<String, String> =
+        localizedPlaybackError(context.resources, error)
+
+    fun localizedPlaybackError(resources: Resources, error: PlaybackError): Pair<String, String> {
         val categoryRes = when (error) {
             PlaybackError.NO_WALLPAPER_SELECTED -> R.string.err_cat_configuration
             PlaybackError.FILE_ACCESS_FAILED,
@@ -165,13 +175,13 @@ object ArkaLocaleManager {
             PlaybackError.GIF_UNSUPPORTED -> R.string.err_gif_unsupported
             PlaybackError.GIF_DIMENSIONS_INVALID -> R.string.err_gif_dimensions_invalid
         }
-        return context.getString(categoryRes) to context.getString(msgRes)
+        return resources.getString(categoryRes) to resources.getString(msgRes)
     }
 }
 
 /**
- * Provides a live localized [Context], [Configuration], and [LayoutDirection] to the
- * entire Compose tree so switching languages immediately updates every string,
+ * Provides a live localized [Context], [Resources], [Configuration], and [LayoutDirection]
+ * to the entire Compose tree so switching languages immediately updates every string,
  * dialog, bottom sheet, navigation label, and RTL/LTR direction without losing state.
  */
 @Composable
@@ -199,6 +209,7 @@ fun ArkaLocaleProvider(
 
     CompositionLocalProvider(
         LocalContext provides localizedContext,
+        LocalResources provides localizedContext.resources,
         LocalConfiguration provides localizedConfig,
         LocalLayoutDirection provides layoutDirection,
         content = content

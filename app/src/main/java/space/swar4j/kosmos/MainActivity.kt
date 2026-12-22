@@ -114,6 +114,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -124,6 +125,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -247,6 +249,8 @@ private fun KosmosScreen(
     val palette = LocalGlassPalette.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val latestResources by rememberUpdatedState(resources)
     val snackbarHostState = remember { SnackbarHostState() }
     var availableUpdate by remember { mutableStateOf<ArkaUpdate?>(null) }
     var updateDialogVisible by remember { mutableStateOf(false) }
@@ -308,13 +312,13 @@ private fun KosmosScreen(
                 updateDialogVisible = true
             }
             if (showResult) snackbarHostState.showSnackbar(
-                if (update == null) context.getString(R.string.msg_latest_version)
-                else context.getString(R.string.msg_update_available, update.displayVersion)
+                if (update == null) latestResources.getString(R.string.msg_latest_version)
+                else latestResources.getString(R.string.msg_update_available, update.displayVersion)
             )
             return true
         } catch (error: Exception) {
             if (showResult) snackbarHostState.showSnackbar(
-                error.message ?: context.getString(R.string.msg_update_check_failed)
+                error.message ?: latestResources.getString(R.string.msg_update_check_failed)
             )
             return false
         } finally {
@@ -366,13 +370,13 @@ private fun KosmosScreen(
                 }
                 val matched = PlaybackError.entries.firstOrNull { it.code == code }
                 val (displayCat, displayMsg) = if (matched != null) {
-                    ArkaLocaleManager.localizedPlaybackError(context, matched)
+                    ArkaLocaleManager.localizedPlaybackError(latestResources, matched)
                 } else {
                     category to failure
                 }
                 val diagnostic = detail?.takeIf { it.isNotBlank() }?.let { " • $it" }.orEmpty()
                 snackbarHostState.showSnackbar(
-                    context.getString(R.string.msg_wallpaper_failed_prefix, code, displayCat, displayMsg) + diagnostic
+                    latestResources.getString(R.string.msg_wallpaper_failed_prefix, code, displayCat, displayMsg) + diagnostic
                 )
             }
         }
@@ -470,13 +474,14 @@ private fun KosmosScreen(
         else -> R.string.topic_for_you
     }
 
+    @Composable
     fun filterLabel(option: String): String = when (option) {
-        "All" -> context.getString(R.string.filter_all)
-        "Favorites" -> context.getString(R.string.filter_favorites)
-        "Photos" -> context.getString(R.string.filter_photos)
-        "Animated" -> context.getString(R.string.filter_animated)
-        "Presets" -> context.getString(R.string.filter_presets)
-        else -> ArkaLocaleManager.localizedCategory(context, option)
+        "All" -> stringResource(R.string.filter_all)
+        "Favorites" -> stringResource(R.string.filter_favorites)
+        "Photos" -> stringResource(R.string.filter_photos)
+        "Animated" -> stringResource(R.string.filter_animated)
+        "Presets" -> stringResource(R.string.filter_presets)
+        else -> ArkaLocaleManager.categoryStringRes(option)?.let { stringResource(it) } ?: option
     }
 
     val performOnlineSearch: () -> Unit = {
@@ -490,10 +495,10 @@ private fun KosmosScreen(
                     val results = OnlineWallpaperSearch().search(onlineQuery, page = 1)
                     onlineResults = results
                     if (results.isEmpty()) {
-                        snackbarHostState.showSnackbar(context.getString(R.string.msg_search_no_results))
+                        snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_search_no_results))
                     }
                 } catch (error: Exception) {
-                    snackbarHostState.showSnackbar(error.message ?: context.getString(R.string.msg_search_failed))
+                    snackbarHostState.showSnackbar(error.message ?: latestResources.getString(R.string.msg_search_failed))
                 } finally {
                     isSearchingOnline = false
                 }
@@ -524,13 +529,13 @@ private fun KosmosScreen(
                     discoverResults = results
                 } else if (topicQuery != null) {
                     discoverResults = emptyList()
-                    snackbarHostState.showSnackbar(context.getString(R.string.msg_discover_topic_empty))
+                    snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_discover_topic_empty))
                 } else {
-                    snackbarHostState.showSnackbar(context.getString(R.string.msg_discover_refresh_empty))
+                    snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_discover_refresh_empty))
                 }
             } catch (error: Exception) {
                 snackbarHostState.showSnackbar(
-                    error.message ?: context.getString(R.string.msg_discover_refresh_failed)
+                    error.message ?: latestResources.getString(R.string.msg_discover_refresh_failed)
                 )
             } finally {
                 isDiscoverLoading = false
@@ -556,10 +561,10 @@ private fun KosmosScreen(
                     metadata.autoCategorize(it.file.name, it.title)
                     refreshLibrary()
                     selectedWallpaper = it
-                    snackbarHostState.showSnackbar(context.getString(R.string.msg_added_to_library))
+                    snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_added_to_library))
                 }
                 .onFailure {
-                    snackbarHostState.showSnackbar(it.message ?: context.getString(R.string.msg_import_file_failed))
+                    snackbarHostState.showSnackbar(it.message ?: latestResources.getString(R.string.msg_import_file_failed))
                 }
             isImporting = false
         }
@@ -582,7 +587,7 @@ private fun KosmosScreen(
                     }
                     .onFailure {
                         snackbarHostState.showSnackbar(
-                            it.message ?: context.getString(R.string.msg_import_item_failed)
+                            it.message ?: latestResources.getString(R.string.msg_import_item_failed)
                         )
                     }
             }
@@ -590,8 +595,8 @@ private fun KosmosScreen(
             importingForPresets = false
             refreshLibrary()
             snackbarHostState.showSnackbar(
-                if (wasPresetImport) context.getString(R.string.msg_items_added_presets, imported)
-                else context.getString(R.string.msg_items_added_gallery, imported)
+                if (wasPresetImport) latestResources.getString(R.string.msg_items_added_presets, imported)
+                else latestResources.getString(R.string.msg_items_added_gallery, imported)
             )
             isImporting = false
         }
@@ -644,7 +649,7 @@ private fun KosmosScreen(
         metadata.setPreset(wallpaper.file.name, true)
         PresetsWidgetProvider.refresh(context)
         favoriteVersion++
-        scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.msg_saved_to_presets)) }
+        scope.launch { snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_saved_to_presets)) }
     }
     val handleRename: (StoredWallpaper, String) -> Unit = { wallpaper, newTitle ->
         scope.launch {
@@ -652,11 +657,11 @@ private fun KosmosScreen(
                 .onSuccess {
                     metadata.rename(wallpaper.file.name, it.file.name)
                     refreshLibrary()
-                    snackbarHostState.showSnackbar(context.getString(R.string.msg_wallpaper_renamed))
+                    snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_wallpaper_renamed))
                 }
                 .onFailure {
                     snackbarHostState.showSnackbar(
-                        it.message ?: context.getString(R.string.msg_wallpaper_rename_failed)
+                        it.message ?: latestResources.getString(R.string.msg_wallpaper_rename_failed)
                     )
                 }
         }
@@ -668,10 +673,10 @@ private fun KosmosScreen(
                 metadata.remove(wallpaper.file.name)
             }.onSuccess {
                 refreshLibrary()
-                snackbarHostState.showSnackbar(context.getString(R.string.msg_wallpaper_removed))
+                snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_wallpaper_removed))
             }.onFailure {
                 snackbarHostState.showSnackbar(
-                    it.message ?: context.getString(R.string.msg_wallpaper_remove_failed)
+                    it.message ?: latestResources.getString(R.string.msg_wallpaper_remove_failed)
                 )
             }
         }
@@ -1177,7 +1182,7 @@ private fun KosmosScreen(
                                                 .onFailure {
                                                     scope.launch {
                                                         snackbarHostState.showSnackbar(
-                                                            it.message ?: context.getString(R.string.msg_live_preview_failed)
+                                                            it.message ?: latestResources.getString(R.string.msg_live_preview_failed)
                                                         )
                                                     }
                                                 }
@@ -1537,11 +1542,11 @@ private fun KosmosScreen(
                                                         .onSuccess { saved ->
                                                             metadata.autoCategorize(saved.file.name, result.title)
                                                             refreshLibrary()
-                                                            snackbarHostState.showSnackbar(context.getString(R.string.msg_saved_library))
+                                                            snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_saved_library))
                                                         }
                                                         .onFailure {
                                                             snackbarHostState.showSnackbar(
-                                                                it.message ?: context.getString(R.string.msg_download_failed)
+                                                                it.message ?: latestResources.getString(R.string.msg_download_failed)
                                                             )
                                                         }
                                                     downloadingId = null
@@ -1559,7 +1564,7 @@ private fun KosmosScreen(
                                                         }
                                                         .onFailure {
                                                             snackbarHostState.showSnackbar(
-                                                                it.message ?: context.getString(R.string.msg_download_wallpaper_failed)
+                                                                it.message ?: latestResources.getString(R.string.msg_download_wallpaper_failed)
                                                             )
                                                         }
                                                     downloadingId = null
@@ -1633,7 +1638,7 @@ private fun KosmosScreen(
                                                         .onFailure {
                                                             scope.launch {
                                                                 snackbarHostState.showSnackbar(
-                                                                    it.message ?: context.getString(R.string.msg_live_wallpaper_failed)
+                                                                    it.message ?: latestResources.getString(R.string.msg_live_wallpaper_failed)
                                                                 )
                                                             }
                                                         }
@@ -1648,7 +1653,7 @@ private fun KosmosScreen(
                                                         selectedWallpaper = wallpaper
                                                         showApplyDialog = true
                                                     } else {
-                                                        applyWallpaper(context, scope, applier, wallpaper, destination, snackbarHostState) { }
+                                                        applyWallpaper(latestResources, scope, applier, wallpaper, destination, snackbarHostState) { }
                                                     }
                                                 }
                                             },
@@ -1725,11 +1730,11 @@ private fun KosmosScreen(
                                                         runCatching { storage.downloadSearchResult(result) }
                                                             .onSuccess {
                                                                 refreshLibrary()
-                                                                snackbarHostState.showSnackbar(context.getString(R.string.msg_saved_library))
+                                                                snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_saved_library))
                                                             }
                                                             .onFailure {
                                                                 snackbarHostState.showSnackbar(
-                                                                    it.message ?: context.getString(R.string.msg_download_failed)
+                                                                    it.message ?: latestResources.getString(R.string.msg_download_failed)
                                                                 )
                                                             }
                                                         downloadingId = null
@@ -1747,7 +1752,7 @@ private fun KosmosScreen(
                                                             }
                                                             .onFailure {
                                                                 snackbarHostState.showSnackbar(
-                                                                    it.message ?: context.getString(R.string.msg_download_wallpaper_failed)
+                                                                    it.message ?: latestResources.getString(R.string.msg_download_wallpaper_failed)
                                                                 )
                                                             }
                                                         downloadingId = null
@@ -1777,12 +1782,12 @@ private fun KosmosScreen(
                                                             onlineResults = (onlineResults + more).distinctBy { it.id }
                                                             onlinePage = nextPage
                                                         } else {
-                                                            snackbarHostState.showSnackbar(context.getString(R.string.msg_search_no_more))
+                                                            snackbarHostState.showSnackbar(latestResources.getString(R.string.msg_search_no_more))
                                                         }
                                                     }
                                                     .onFailure {
                                                         snackbarHostState.showSnackbar(
-                                                            it.message ?: context.getString(R.string.msg_search_load_more_failed)
+                                                            it.message ?: latestResources.getString(R.string.msg_search_load_more_failed)
                                                         )
                                                     }
                                                 isSearchingOnline = false
@@ -2107,7 +2112,7 @@ private fun KosmosScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = ArkaLocaleManager.localizedCategory(context, currentCategoryKey),
+                            text = ArkaLocaleManager.categoryStringRes(currentCategoryKey)?.let { stringResource(it) } ?: currentCategoryKey,
                             style = MaterialTheme.typography.labelMedium,
                             color = palette.textPrimary
                         )
@@ -2125,7 +2130,7 @@ private fun KosmosScreen(
                         WallpaperMetadataStore.CATEGORIES.forEach { category ->
                             val selected = currentCategoryKey == category
                             GlassDropdownMenuItem(
-                                text = ArkaLocaleManager.localizedCategory(context, category),
+                                text = ArkaLocaleManager.categoryStringRes(category)?.let { stringResource(it) } ?: category,
                                 selected = selected,
                                 leadingIcon = if (selected) Icons.Outlined.Check else null,
                                 onClick = {
@@ -2161,7 +2166,7 @@ private fun KosmosScreen(
                                 .onFailure {
                                     scope.launch {
                                         snackbarHostState.showSnackbar(
-                                            it.message ?: context.getString(R.string.msg_live_preview_failed)
+                                            it.message ?: latestResources.getString(R.string.msg_live_preview_failed)
                                         )
                                     }
                                 }
@@ -2181,7 +2186,7 @@ private fun KosmosScreen(
                 ArkaUpdateManager.downloadAndInstall(context, update)
             } catch (error: Exception) {
                 snackbarHostState.showSnackbar(
-                    error.message ?: context.getString(R.string.msg_update_download_failed)
+                    error.message ?: latestResources.getString(R.string.msg_update_download_failed)
                 )
             } finally {
                 isDownloadingUpdate = false
@@ -2449,7 +2454,7 @@ private fun KosmosScreen(
                             )
                             .clickable {
                                 val wallpaper = selectedWallpaper ?: return@clickable
-                                applyWallpaper(context, scope, applier, wallpaper, destination, snackbarHostState) {
+                                applyWallpaper(latestResources, scope, applier, wallpaper, destination, snackbarHostState) {
                                     showApplyDialog = false
                                     selectedWallpaper = null
                                     if (deleteAfterApply) {
@@ -2461,7 +2466,7 @@ private fun KosmosScreen(
                                                 refreshLibrary()
                                             }.onFailure {
                                                 snackbarHostState.showSnackbar(
-                                                    context.getString(R.string.msg_wallpaper_temp_delete_failed)
+                                                    latestResources.getString(R.string.msg_wallpaper_temp_delete_failed)
                                                 )
                                             }
                                         }
@@ -2984,7 +2989,7 @@ private fun CatalogueTile(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(item.title, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
-                    GlassBadge(text = ArkaLocaleManager.localizedCategory(context, item.category))
+                    GlassBadge(text = ArkaLocaleManager.categoryStringRes(item.category)?.let { stringResource(it) } ?: item.category)
                     Text(item.creator, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
                     Text(item.license, style = MaterialTheme.typography.labelSmall, color = palette.textTertiary)
                 }
@@ -3002,7 +3007,7 @@ private fun CatalogueTile(
 }
 
 private fun applyWallpaper(
-    context: Context,
+    resources: android.content.res.Resources,
     scope: kotlinx.coroutines.CoroutineScope,
     applier: StaticWallpaperApplier,
     wallpaper: StoredWallpaper,
@@ -3014,11 +3019,11 @@ private fun applyWallpaper(
         runCatching { applier.apply(wallpaper.file, destination) }
             .onSuccess {
                 onApplied()
-                snackbarHostState.showSnackbar(context.getString(R.string.msg_wallpaper_applied))
+                snackbarHostState.showSnackbar(resources.getString(R.string.msg_wallpaper_applied))
             }
             .onFailure {
                 snackbarHostState.showSnackbar(
-                    it.message ?: context.getString(R.string.msg_wallpaper_apply_failed)
+                    it.message ?: resources.getString(R.string.msg_wallpaper_apply_failed)
                 )
             }
     }
