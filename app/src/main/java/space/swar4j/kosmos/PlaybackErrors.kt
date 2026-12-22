@@ -1,9 +1,9 @@
 package space.swar4j.kosmos
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -39,14 +39,17 @@ object PlaybackFailureNotifier {
     private const val NOTIFICATION_ID = 4102
 
     fun show(context: Context, failure: PlaybackError, detail: String? = null) {
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val localized = ArkaLocaleManager.wrapContext(context)
+        val (localizedCategory, localizedMessage) = ArkaLocaleManager.localizedPlaybackError(localized, failure)
+
+        val manager = localized.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Arka wallpaper errors",
+                localized.getString(R.string.notif_error_channel),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Alerts when a live wallpaper fails to load or play"
+                description = localized.getString(R.string.notif_error_channel_desc)
                 enableVibration(true)
             }
             manager.createNotificationChannel(channel)
@@ -60,21 +63,26 @@ object PlaybackFailureNotifier {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(localized, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_error)
-            .setContentTitle("Arka wallpaper failed")
-            .setContentText(failure.message)
+            .setContentTitle(localized.getString(R.string.notif_wallpaper_failed))
+            .setContentText(localizedMessage)
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(
                     buildString {
-                        append(failure.message)
-                        append("\nCode: ${failure.code}")
-                        append("\nCategory: ${failure.category}")
-                        if (!detail.isNullOrBlank()) append("\nDetails: $detail")
+                        append(localizedMessage)
+                        append("\n")
+                        append(localized.getString(R.string.notif_code_label, failure.code))
+                        append("\n")
+                        append(localized.getString(R.string.notif_category_label, localizedCategory))
+                        if (!detail.isNullOrBlank()) {
+                            append("\n")
+                            append(localized.getString(R.string.notif_details_label, detail))
+                        }
                     }
                 )
             )
-            .setSubText("${failure.code} • ${failure.category}")
+            .setSubText("${failure.code} • $localizedCategory")
             .setCategory(NotificationCompat.CATEGORY_ERROR)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setAutoCancel(true)

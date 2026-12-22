@@ -16,7 +16,7 @@ class LiveWallpaperLauncher(context: Context) {
         require(safeFile != null && safeFile.isFile && safeFile.canRead() &&
             safeFile.parentFile == wallpaperDirectory &&
             safeFile.extension.lowercase() in setOf("gif", "mp4")) {
-            "The selected live wallpaper is unavailable"
+            ArkaLocaleManager.wrapContext(appContext).getString(R.string.err_live_wallpaper_unavailable)
         }
 
         appContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)

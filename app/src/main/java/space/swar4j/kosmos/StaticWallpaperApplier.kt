@@ -23,7 +23,8 @@ class StaticWallpaperApplier(context: Context) {
             if (safeFile == null || !safeFile.isFile || !safeFile.canRead() ||
                 safeFile.parentFile != wallpaperDirectory ||
                 safeFile.extension.lowercase() !in setOf("jpg", "png", "webp", "gif")) {
-                throw IOException("The wallpaper file is unavailable")
+                val localized = ArkaLocaleManager.wrapContext(appContext)
+                throw IOException(localized.getString(R.string.err_wallpaper_unavailable))
             }
 
             val flags = when (destination) {

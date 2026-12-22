@@ -1,6 +1,7 @@
 package space.swar4j.kosmos
 
 import android.appwidget.AppWidgetManager
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
@@ -52,7 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -78,6 +79,10 @@ class MediaWidgetManageActivity : ComponentActivity() {
         if (uri != null) handlePickedUri(uri, isVideo = true)
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(ArkaLocaleManager.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -92,293 +97,294 @@ class MediaWidgetManageActivity : ComponentActivity() {
 
         val themeMode = getSharedPreferences("arka_settings", MODE_PRIVATE)
             .getString("theme_mode", "default") ?: "default"
+        val languageTag = ArkaLocaleManager.getEffectiveLanguage(this)
 
         setContent {
-            KosmosTheme(themeMode = themeMode) {
-                val palette = LocalGlassPalette.current
-                DisposableEffect(palette.isDark) {
-                    val style = if (palette.isDark) {
-                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
-                    } else {
-                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+            ArkaLocaleProvider(languageTag) {
+                KosmosTheme(themeMode = themeMode) {
+                    val palette = LocalGlassPalette.current
+                    DisposableEffect(palette.isDark) {
+                        val style = if (palette.isDark) {
+                            SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                        }
+                        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                        onDispose {}
                     }
-                    enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
-                    onDispose {}
-                }
-                CompositionLocalProvider(
-                    LocalIndication provides LiquidGlassPressIndication(if (palette.isDark) Color.White else palette.accent)
-                ) {
-                    AmbientGlassBackdrop(activeTab = "Presets") {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .statusBarsPadding()
-                                .navigationBarsPadding()
-                                .padding(horizontal = 16.dp)
-                        ) {
-                            Spacer(Modifier.height(10.dp))
-                            // Floating Liquid Glass header
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .liquidGlass(
-                                        shape = RoundedCornerShape(GlassRadii.Pill),
-                                        tier = GlassTier.Thin,
-                                        elevation = 8.dp
-                                    )
-                                    .padding(horizontal = 8.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                GlassIconButton(
-                                    onClick = { finish() },
-                                    icon = Icons.AutoMirrored.Outlined.ArrowBack,
-                                    contentDescription = "Back",
-                                    size = 40.dp,
-                                    iconSize = 20.dp,
-                                    tier = GlassTier.Regular
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Photo frame",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = palette.textPrimary
-                                    )
-                                    Text(
-                                        text = "Home-screen widget settings",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = palette.textTertiary
-                                    )
-                                }
-                            }
-
+                    CompositionLocalProvider(
+                        LocalIndication provides LiquidGlassPressIndication(if (palette.isDark) Color.White else palette.accent)
+                    ) {
+                        AmbientGlassBackdrop(activeTab = "Presets") {
                             Column(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .verticalScroll(rememberScrollState())
-                                    .padding(vertical = 16.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                                    .fillMaxSize()
+                                    .statusBarsPadding()
+                                    .navigationBarsPadding()
+                                    .padding(horizontal = 16.dp)
                             ) {
-                                // Preview Card
-                                val file = selectedFileState
-                                val isVideo = file?.extension?.equals("mp4", true) == true
-                                GlassCard(
-                                    shape = RoundedCornerShape(GlassRadii.Hero),
-                                    tier = GlassTier.Thin
-                                ) {
-                                    Column(Modifier.padding(12.dp)) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .aspectRatio(1.35f)
-                                                .clip(RoundedCornerShape(GlassRadii.InnerMedia))
-                                                .background(palette.glassUltraThin),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            if (file != null && !isVideo) {
-                                                AsyncImage(
-                                                    model = file,
-                                                    contentDescription = file.name,
-                                                    modifier = Modifier.fillMaxSize(),
-                                                    contentScale = ContentScale.Crop
-                                                )
-                                            } else if (file != null && isVideo) {
-                                                Column(
-                                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.PlayCircle,
-                                                        contentDescription = null,
-                                                        tint = palette.accent,
-                                                        modifier = Modifier.size(48.dp)
-                                                    )
-                                                    Text(
-                                                        text = file.nameWithoutExtension,
-                                                        style = MaterialTheme.typography.titleSmall,
-                                                        color = palette.textPrimary,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                    GlassBadge(text = "Looping video • $selectedFpsState FPS")
-                                                }
-                                            } else {
-                                                Column(
-                                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                                ) {
-                                                    Image(
-                                                        painter = painterResource(R.drawable.arka_logo),
-                                                        contentDescription = "Arka",
-                                                        modifier = Modifier
-                                                            .size(64.dp)
-                                                            .clip(RoundedCornerShape(18.dp)),
-                                                        contentScale = ContentScale.Crop
-                                                    )
-                                                    Text(
-                                                        text = "No media selected",
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        color = palette.textSecondary
-                                                    )
-                                                }
-                                            }
-                                            if (file != null) {
-                                                GlassBadge(
-                                                    text = if (isVideo) "Video" else "Photo",
-                                                    containerColor = palette.imageBadgeFill,
-                                                    contentColor = Color.White,
-                                                    borderColor = palette.imageBadgeBorder,
-                                                    modifier = Modifier
-                                                        .align(Alignment.TopStart)
-                                                        .padding(10.dp)
-                                                )
-                                            }
-                                        }
-                                        Spacer(Modifier.height(10.dp))
-                                        Text(
-                                            text = "Choose one photo or video for this frame. Videos loop at your selected frame rate.",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = palette.textSecondary,
-                                            modifier = Modifier.padding(horizontal = 4.dp)
-                                        )
-                                    }
-                                }
-
-                                // Media Selection Actions
+                                Spacer(Modifier.height(10.dp))
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .liquidGlass(
+                                            shape = RoundedCornerShape(GlassRadii.Pill),
+                                            tier = GlassTier.Thin,
+                                            elevation = 8.dp
+                                        )
+                                        .padding(horizontal = 8.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    GlassButton(
-                                        text = "Choose photo",
-                                        leadingIcon = Icons.Outlined.Image,
-                                        primary = false,
-                                        onClick = { imagePicker.launch(arrayOf("image/*")) },
-                                        modifier = Modifier.weight(1f)
+                                    GlassIconButton(
+                                        onClick = { finish() },
+                                        icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                                        contentDescription = stringResource(R.string.action_back),
+                                        size = 40.dp,
+                                        iconSize = 20.dp,
+                                        tier = GlassTier.Regular
                                     )
-                                    GlassButton(
-                                        text = "Choose video",
-                                        leadingIcon = Icons.Outlined.Videocam,
-                                        primary = false,
-                                        onClick = { videoPicker.launch(arrayOf("video/mp4")) },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-
-                                // Frame Rate Control
-                                GlassCard(
-                                    shape = RoundedCornerShape(GlassRadii.Card),
-                                    tier = GlassTier.Thin
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Speed,
-                                                contentDescription = null,
-                                                tint = palette.accent,
-                                                modifier = Modifier.size(19.dp)
-                                            )
-                                            Text(
-                                                text = "Video frame rate",
-                                                style = MaterialTheme.typography.titleMedium,
-                                                color = palette.textPrimary
-                                            )
-                                        }
-                                        GlassSegmentedControl(
-                                            options = fpsOptions.map { "$it FPS" },
-                                            selectedOption = "$selectedFpsState FPS",
-                                            onOptionSelected = { label ->
-                                                selectedFpsState = label.removeSuffix(" FPS").toIntOrNull() ?: 12
-                                            }
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(R.string.widget_photo_frame),
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = palette.textPrimary
                                         )
                                         Text(
-                                            text = "Higher frame rates may use more battery and launcher resources.",
-                                            style = MaterialTheme.typography.bodySmall,
+                                            text = stringResource(R.string.widget_photo_frame_sub),
+                                            style = MaterialTheme.typography.labelSmall,
                                             color = palette.textTertiary
                                         )
+                                    }
+                                }
+
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(vertical = 16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    val file = selectedFileState
+                                    val isVideo = file?.extension?.equals("mp4", true) == true
+                                    GlassCard(
+                                        shape = RoundedCornerShape(GlassRadii.Hero),
+                                        tier = GlassTier.Thin
+                                    ) {
+                                        Column(Modifier.padding(12.dp)) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .aspectRatio(1.35f)
+                                                    .clip(RoundedCornerShape(GlassRadii.InnerMedia))
+                                                    .background(palette.glassUltraThin),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                if (file != null && !isVideo) {
+                                                    AsyncImage(
+                                                        model = file,
+                                                        contentDescription = file.name,
+                                                        modifier = Modifier.fillMaxSize(),
+                                                        contentScale = ContentScale.Crop
+                                                    )
+                                                } else if (file != null && isVideo) {
+                                                    Column(
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Outlined.PlayCircle,
+                                                            contentDescription = null,
+                                                            tint = palette.accent,
+                                                            modifier = Modifier.size(48.dp)
+                                                        )
+                                                        Text(
+                                                            text = file.nameWithoutExtension,
+                                                            style = MaterialTheme.typography.titleSmall,
+                                                            color = palette.textPrimary,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                        GlassBadge(
+                                                            text = stringResource(R.string.widget_looping_video_fps, selectedFpsState)
+                                                        )
+                                                    }
+                                                } else {
+                                                    Column(
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                                    ) {
+                                                        Image(
+                                                            painter = painterResource(R.drawable.arka_logo),
+                                                            contentDescription = stringResource(R.string.app_name),
+                                                            modifier = Modifier
+                                                                .size(64.dp)
+                                                                .clip(RoundedCornerShape(18.dp)),
+                                                            contentScale = ContentScale.Crop
+                                                        )
+                                                        Text(
+                                                            text = stringResource(R.string.widget_no_media),
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            color = palette.textSecondary
+                                                        )
+                                                    }
+                                                }
+                                                if (file != null) {
+                                                    GlassBadge(
+                                                        text = stringResource(if (isVideo) R.string.label_video else R.string.label_photo),
+                                                        containerColor = palette.imageBadgeFill,
+                                                        contentColor = Color.White,
+                                                        borderColor = palette.imageBadgeBorder,
+                                                        modifier = Modifier
+                                                            .align(Alignment.TopStart)
+                                                            .padding(10.dp)
+                                                    )
+                                                }
+                                            }
+                                            Spacer(Modifier.height(10.dp))
+                                            Text(
+                                                text = stringResource(R.string.widget_frame_desc),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = palette.textSecondary,
+                                                modifier = Modifier.padding(horizontal = 4.dp)
+                                            )
+                                        }
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
                                         GlassButton(
-                                            text = "Save frame rate",
+                                            text = stringResource(R.string.widget_choose_photo),
+                                            leadingIcon = Icons.Outlined.Image,
                                             primary = false,
-                                            height = 44.dp,
-                                            modifier = Modifier.fillMaxWidth(),
-                                            onClick = { saveFrameRate(showToast = true) }
+                                            onClick = { imagePicker.launch(arrayOf("image/*")) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        GlassButton(
+                                            text = stringResource(R.string.widget_choose_video),
+                                            leadingIcon = Icons.Outlined.Videocam,
+                                            primary = false,
+                                            onClick = { videoPicker.launch(arrayOf("video/mp4")) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+
+                                    GlassCard(
+                                        shape = RoundedCornerShape(GlassRadii.Card),
+                                        tier = GlassTier.Thin
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(16.dp),
+                                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Speed,
+                                                    contentDescription = null,
+                                                    tint = palette.accent,
+                                                    modifier = Modifier.size(19.dp)
+                                                )
+                                                Text(
+                                                    text = stringResource(R.string.widget_fps_title),
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    color = palette.textPrimary
+                                                )
+                                            }
+                                            GlassSegmentedControl(
+                                                options = fpsOptions.map { "$it FPS" },
+                                                selectedOption = "$selectedFpsState FPS",
+                                                onOptionSelected = { label ->
+                                                    selectedFpsState = label.removeSuffix(" FPS").toIntOrNull() ?: 12
+                                                }
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.widget_fps_hint),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = palette.textTertiary
+                                            )
+                                            GlassButton(
+                                                text = stringResource(R.string.widget_save_fps),
+                                                primary = false,
+                                                height = 44.dp,
+                                                modifier = Modifier.fillMaxWidth(),
+                                                onClick = { saveFrameRate(showToast = true) }
+                                            )
+                                        }
+                                    }
+
+                                    if (selectedFileState != null) {
+                                        GlassButton(
+                                            text = stringResource(R.string.widget_remove_media),
+                                            leadingIcon = Icons.Outlined.DeleteOutline,
+                                            primary = false,
+                                            danger = true,
+                                            onClick = { showRemoveConfirm = true },
+                                            modifier = Modifier.fillMaxWidth()
                                         )
                                     }
                                 }
 
-                                if (selectedFileState != null) {
-                                    GlassButton(
-                                        text = "Remove media",
-                                        leadingIcon = Icons.Outlined.DeleteOutline,
-                                        primary = false,
-                                        danger = true,
-                                        onClick = { showRemoveConfirm = true },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
+                                GlassButton(
+                                    text = stringResource(R.string.action_done),
+                                    onClick = {
+                                        saveFrameRate(showToast = false)
+                                        finish()
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 16.dp)
+                                )
                             }
 
-                            GlassButton(
-                                text = "Done",
-                                onClick = {
-                                    saveFrameRate(showToast = false)
-                                    finish()
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 16.dp)
-                            )
-                        }
-
-                        if (showRemoveConfirm && selectedFileState != null) {
-                            val name = selectedFileState!!.name
-                            GlassDialog(onDismissRequest = { showRemoveConfirm = false }) {
-                                Text(
-                                    text = "Remove selected media?",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = palette.textPrimary,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    text = name.substringBeforeLast('.'),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = palette.textSecondary,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Spacer(Modifier.height(18.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    GlassButton(
-                                        text = "Cancel",
-                                        primary = false,
-                                        onClick = { showRemoveConfirm = false },
-                                        modifier = Modifier.weight(1f)
+                            if (showRemoveConfirm && selectedFileState != null) {
+                                val name = selectedFileState!!.name
+                                GlassDialog(onDismissRequest = { showRemoveConfirm = false }) {
+                                    Text(
+                                        text = stringResource(R.string.widget_remove_media_title),
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = palette.textPrimary,
+                                        modifier = Modifier.fillMaxWidth()
                                     )
-                                    GlassButton(
-                                        text = "Remove",
-                                        danger = true,
-                                        onClick = {
-                                            File(dir, name).delete()
-                                            prefs.edit {
-                                                remove("media_$widgetId")
-                                                remove("video_$widgetId")
-                                                remove("images_$widgetId")
-                                            }
-                                            showRemoveConfirm = false
-                                            refresh()
-                                            MediaWidgetProvider.refresh(this@MediaWidgetManageActivity)
-                                        },
-                                        modifier = Modifier.weight(1f)
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        text = name.substringBeforeLast('.'),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = palette.textSecondary,
+                                        modifier = Modifier.fillMaxWidth()
                                     )
+                                    Spacer(Modifier.height(18.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        GlassButton(
+                                            text = stringResource(R.string.action_cancel),
+                                            primary = false,
+                                            onClick = { showRemoveConfirm = false },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        GlassButton(
+                                            text = stringResource(R.string.action_remove),
+                                            danger = true,
+                                            onClick = {
+                                                File(dir, name).delete()
+                                                prefs.edit {
+                                                    remove("media_$widgetId")
+                                                    remove("video_$widgetId")
+                                                    remove("images_$widgetId")
+                                                }
+                                                showRemoveConfirm = false
+                                                refresh()
+                                                MediaWidgetProvider.refresh(this@MediaWidgetManageActivity)
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -427,7 +433,7 @@ class MediaWidgetManageActivity : ComponentActivity() {
             )
         }
         if (showToast) {
-            Toast.makeText(this, "Video frame rate set to $fps FPS", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.widget_fps_toast, fps), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -443,11 +449,11 @@ class MediaWidgetManageActivity : ComponentActivity() {
             val target = File(dir, "widget_${widgetId}_${System.nanoTime()}.$extension")
             contentResolver.openInputStream(uri)?.use { input ->
                 target.outputStream().use { output -> input.copyTo(output) }
-            } ?: throw IllegalStateException("Could not open selected media")
+            } ?: throw IllegalStateException(getString(R.string.widget_media_open_failed))
 
             if (isVideo && target.length() > 10L * 1024L * 1024L) {
                 target.delete()
-                throw IllegalArgumentException("Video must be 10 MB or smaller")
+                throw IllegalArgumentException(getString(R.string.widget_video_too_large))
             }
 
             val oldNames = buildSet {
@@ -475,7 +481,7 @@ class MediaWidgetManageActivity : ComponentActivity() {
         } catch (error: Exception) {
             Toast.makeText(
                 this,
-                error.message ?: "Couldn't load selected media",
+                error.message ?: getString(R.string.widget_media_load_failed),
                 Toast.LENGTH_LONG
             ).show()
         }

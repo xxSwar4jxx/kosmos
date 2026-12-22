@@ -1,6 +1,7 @@
 package space.swar4j.kosmos
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.net.ConnectivityManager
@@ -125,6 +126,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -149,6 +151,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(ArkaLocaleManager.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -174,33 +180,52 @@ class MainActivity : ComponentActivity() {
         val metadata = WallpaperMetadataStore(applicationContext)
         val catalogue = CatalogRepository(applicationContext)
 
-        val appSettings = getSharedPreferences("arka_settings", MODE_PRIVATE)
+        val appSettings = getSharedPreferences(ArkaLocaleManager.SETTINGS_PREFS, MODE_PRIVATE)
         setContent {
-            var themeMode by rememberSaveable { mutableStateOf(appSettings.getString("theme_mode", "default") ?: "default") }
-            KosmosTheme(themeMode = themeMode) {
-                val palette = LocalGlassPalette.current
-                DisposableEffect(palette.isDark) {
-                    val style = if (palette.isDark) {
-                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
-                    } else {
-                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
-                    }
-                    enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
-                    onDispose {}
-                }
-                CompositionLocalProvider(LocalIndication provides LiquidGlassPressIndication(if (palette.isDark) Color.White else palette.accent)) {
-                    KosmosScreen(
-                        storage = storage,
-                        applier = applier,
-                        liveLauncher = liveLauncher,
-                        metadata = metadata,
-                        catalogue = catalogue,
-                        themeMode = themeMode,
-                        onThemeModeChange = { selected ->
-                            themeMode = selected
-                            appSettings.edit { putString("theme_mode", selected) }
+            var themeMode by rememberSaveable {
+                mutableStateOf(appSettings.getString("theme_mode", "default") ?: "default")
+            }
+            var languagePreference by rememberSaveable {
+                mutableStateOf(appSettings.getString(ArkaLocaleManager.KEY_LANGUAGE_PREFERENCE, "") ?: "")
+            }
+
+            ArkaLocaleProvider(
+                languageTag = languagePreference.ifBlank { ArkaLocaleManager.DEFAULT_LANGUAGE }
+            ) {
+                KosmosTheme(themeMode = themeMode) {
+                    val palette = LocalGlassPalette.current
+                    DisposableEffect(palette.isDark) {
+                        val style = if (palette.isDark) {
+                            SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                         }
-                    )
+                        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                        onDispose {}
+                    }
+                    CompositionLocalProvider(
+                        LocalIndication provides LiquidGlassPressIndication(
+                            if (palette.isDark) Color.White else palette.accent
+                        )
+                    ) {
+                        KosmosScreen(
+                            storage = storage,
+                            applier = applier,
+                            liveLauncher = liveLauncher,
+                            metadata = metadata,
+                            catalogue = catalogue,
+                            themeMode = themeMode,
+                            onThemeModeChange = { selected ->
+                                themeMode = selected
+                                appSettings.edit { putString("theme_mode", selected) }
+                            },
+                            languagePreference = languagePreference,
+                            onLanguageChange = { selected ->
+                                languagePreference = selected
+                                ArkaLocaleManager.saveLanguage(applicationContext, selected)
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -215,7 +240,9 @@ private fun KosmosScreen(
     metadata: WallpaperMetadataStore,
     catalogue: CatalogRepository,
     themeMode: String,
-    onThemeModeChange: (String) -> Unit
+    onThemeModeChange: (String) -> Unit,
+    languagePreference: String,
+    onLanguageChange: (String) -> Unit
 ) {
     val palette = LocalGlassPalette.current
     val scope = rememberCoroutineScope()
@@ -233,7 +260,7 @@ private fun KosmosScreen(
     var hasInternet by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        val versionPrefs = context.getSharedPreferences("arka_whats_new", android.content.Context.MODE_PRIVATE)
+        val versionPrefs = context.getSharedPreferences("arka_whats_new", Context.MODE_PRIVATE)
         val previousVersion = versionPrefs.getInt("last_seen_version_code", -1)
         val currentVersion = BuildConfig.VERSION_CODE
         if (previousVersion != -1 && previousVersion < currentVersion) {
@@ -244,7 +271,7 @@ private fun KosmosScreen(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val connectivityManager = remember {
-        context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     }
     fun updateInternetState() {
         val network = connectivityManager.activeNetwork
@@ -272,7 +299,7 @@ private fun KosmosScreen(
             val update = withContext(Dispatchers.IO) { ArkaUpdateManager.checkForUpdates(context) }
             availableUpdate = update
             lastSuccessfulUpdateCheckAt = System.currentTimeMillis()
-            val skippedBuild = context.getSharedPreferences("arka_settings", android.content.Context.MODE_PRIVATE)
+            val skippedBuild = context.getSharedPreferences(ArkaLocaleManager.SETTINGS_PREFS, Context.MODE_PRIVATE)
                 .getInt("skipped_update_build", -1)
             if (update != null &&
                 update.buildNumber != skippedBuild &&
@@ -281,12 +308,14 @@ private fun KosmosScreen(
                 updateDialogVisible = true
             }
             if (showResult) snackbarHostState.showSnackbar(
-                if (update == null) "You're running the latest version of Arka"
-                else update.displayVersion + " is available"
+                if (update == null) context.getString(R.string.msg_latest_version)
+                else context.getString(R.string.msg_update_available, update.displayVersion)
             )
             return true
         } catch (error: Exception) {
-            if (showResult) snackbarHostState.showSnackbar(error.message ?: "Couldn't check for updates")
+            if (showResult) snackbarHostState.showSnackbar(
+                error.message ?: context.getString(R.string.msg_update_check_failed)
+            )
             return false
         } finally {
             isCheckingUpdates = false
@@ -301,7 +330,6 @@ private fun KosmosScreen(
         checkForArkaUpdates(showResult = false)
     }
 
-    // Check on launch/network availability and retry transient failures.
     LaunchedEffect(hasInternet) {
         if (hasInternet) {
             repeat(3) { attempt ->
@@ -311,7 +339,6 @@ private fun KosmosScreen(
         }
     }
 
-    // Recheck whenever the app returns to the foreground, subject to the cooldown.
     DisposableEffect(lifecycleOwner, hasInternet) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_START && hasInternet) {
@@ -323,13 +350,13 @@ private fun KosmosScreen(
     }
 
     LaunchedEffect(Unit) {
-        val preferences = context.getSharedPreferences(LiveWallpaperLauncher.PREFERENCES, android.content.Context.MODE_PRIVATE)
+        val preferences = context.getSharedPreferences(LiveWallpaperLauncher.PREFERENCES, Context.MODE_PRIVATE)
         while (true) {
             delay(750)
             val failure = preferences.getString(LiveWallpaperLauncher.PLAYBACK_ERROR, null)
             if (!failure.isNullOrBlank()) {
-                val code = preferences.getString(LiveWallpaperLauncher.PLAYBACK_ERROR_CODE, "KOS-UNKNOWN")
-                val category = preferences.getString(LiveWallpaperLauncher.PLAYBACK_ERROR_CATEGORY, "Unknown")
+                val code = preferences.getString(LiveWallpaperLauncher.PLAYBACK_ERROR_CODE, "KOS-UNKNOWN") ?: "KOS-UNKNOWN"
+                val category = preferences.getString(LiveWallpaperLauncher.PLAYBACK_ERROR_CATEGORY, "Unknown") ?: "Unknown"
                 val detail = preferences.getString(LiveWallpaperLauncher.PLAYBACK_ERROR_DETAIL, null)
                 preferences.edit {
                     remove(LiveWallpaperLauncher.PLAYBACK_ERROR)
@@ -337,8 +364,16 @@ private fun KosmosScreen(
                     remove(LiveWallpaperLauncher.PLAYBACK_ERROR_CATEGORY)
                     remove(LiveWallpaperLauncher.PLAYBACK_ERROR_DETAIL)
                 }
+                val matched = PlaybackError.entries.firstOrNull { it.code == code }
+                val (displayCat, displayMsg) = if (matched != null) {
+                    ArkaLocaleManager.localizedPlaybackError(context, matched)
+                } else {
+                    category to failure
+                }
                 val diagnostic = detail?.takeIf { it.isNotBlank() }?.let { " • $it" }.orEmpty()
-                snackbarHostState.showSnackbar("Wallpaper failed [$code] • $category: $failure$diagnostic")
+                snackbarHostState.showSnackbar(
+                    context.getString(R.string.msg_wallpaper_failed_prefix, code, displayCat, displayMsg) + diagnostic
+                )
             }
         }
     }
@@ -389,49 +424,59 @@ private fun KosmosScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var showCategoryMenu by remember { mutableStateOf(false) }
     var settingsSection by rememberSaveable { mutableStateOf("General") }
-    val settings = remember { context.getSharedPreferences("arka_settings", android.content.Context.MODE_PRIVATE) }
+    val settings = remember { context.getSharedPreferences(ArkaLocaleManager.SETTINGS_PREFS, Context.MODE_PRIVATE) }
     var applyPresetTo by rememberSaveable { mutableStateOf(settings.getString("apply_presets_to", "ask") ?: "ask") }
     var blurNonExplicitSensitivePreviews by rememberSaveable {
         mutableStateOf(settings.getBoolean("blur_non_explicit_sensitive_previews", true))
     }
-    var languagePreference by rememberSaveable { mutableStateOf(settings.getString("language_preference", "") ?: "") }
-    val availableLanguages = listOf(
-        "en-GB" to "English (UK)",
-        "en-US" to "English (US)",
-        "hi" to "हिन्दी",
-        "bn" to "বাংলা",
-        "ta" to "தமிழ்",
-        "te" to "తెలుగు",
-        "mr" to "मराठी",
-        "gu" to "ગુજરાતી",
-        "kn" to "ಕನ್ನಡ",
-        "ml" to "മലയാളം",
-        "pa" to "ਪੰਜਾਬੀ",
-        "ur" to "اردو",
-        "ar" to "العربية",
-        "zh-CN" to "中文 (简体)",
-        "ja" to "日本語",
-        "ko" to "한국어",
-        "es" to "Español",
-        "fr" to "Français",
-        "de" to "Deutsch",
-        "it" to "Italiano",
-        "pt" to "Português",
-        "ru" to "Русский",
-        "nl" to "Nederlands",
-        "id" to "Bahasa Indonesia",
-        "tr" to "Türkçe",
-        "el" to "Ελληνικά"
-    )
-    val favouritesLabel = if (languagePreference == "en-GB") "Favourites" else "Favorites"
 
-    val navDestinations = remember {
+    val availableLanguagePairs = remember {
+        ArkaLocaleManager.supportedLanguages.map { it.code to it.nativeLabel }
+    }
+    val favouritesLabel = stringResource(R.string.filter_favorites)
+
+    val homeLabel = stringResource(R.string.nav_home)
+    val libraryLabel = stringResource(R.string.nav_library)
+    val discoverLabel = stringResource(R.string.nav_discover)
+    val presetsLabel = stringResource(R.string.nav_presets)
+    val navDestinations = remember(homeLabel, libraryLabel, discoverLabel, presetsLabel) {
         listOf(
-            GlassNavDestination("Home", "Home", Icons.Outlined.Home, Icons.Rounded.Home),
-            GlassNavDestination("Library", "Library", Icons.Outlined.Collections, Icons.Rounded.Collections),
-            GlassNavDestination("Discover", "Discover", Icons.Outlined.Explore, Icons.Rounded.Explore),
-            GlassNavDestination("Presets", "Presets", Icons.Outlined.Bookmarks, Icons.Rounded.Bookmarks)
+            GlassNavDestination("Home", homeLabel, Icons.Outlined.Home, Icons.Rounded.Home),
+            GlassNavDestination("Library", libraryLabel, Icons.Outlined.Collections, Icons.Rounded.Collections),
+            GlassNavDestination("Discover", discoverLabel, Icons.Outlined.Explore, Icons.Rounded.Explore),
+            GlassNavDestination("Presets", presetsLabel, Icons.Outlined.Bookmarks, Icons.Rounded.Bookmarks)
         )
+    }
+
+    val settingsGeneralLabel = stringResource(R.string.settings_section_general)
+    val settingsContentLabel = stringResource(R.string.settings_section_content)
+    val settingsAboutLabel = stringResource(R.string.settings_section_about)
+    val settingsSectionPairs = remember(settingsGeneralLabel, settingsContentLabel, settingsAboutLabel) {
+        listOf(
+            "General" to settingsGeneralLabel,
+            "Content" to settingsContentLabel,
+            "About" to settingsAboutLabel
+        )
+    }
+
+    fun topicLabel(key: String): Int = when (key) {
+        "For You" -> R.string.topic_for_you
+        "Nature" -> R.string.category_nature
+        "Space" -> R.string.category_space
+        "Abstract" -> R.string.category_abstract
+        "Anime" -> R.string.category_anime
+        "City" -> R.string.topic_city
+        "Ocean" -> R.string.topic_ocean
+        else -> R.string.topic_for_you
+    }
+
+    fun filterLabel(option: String): String = when (option) {
+        "All" -> context.getString(R.string.filter_all)
+        "Favorites" -> context.getString(R.string.filter_favorites)
+        "Photos" -> context.getString(R.string.filter_photos)
+        "Animated" -> context.getString(R.string.filter_animated)
+        "Presets" -> context.getString(R.string.filter_presets)
+        else -> ArkaLocaleManager.localizedCategory(context, option)
     }
 
     val performOnlineSearch: () -> Unit = {
@@ -444,9 +489,11 @@ private fun KosmosScreen(
                 try {
                     val results = OnlineWallpaperSearch().search(onlineQuery, page = 1)
                     onlineResults = results
-                    if (results.isEmpty()) snackbarHostState.showSnackbar("No matching images found. Try a broader search.")
+                    if (results.isEmpty()) {
+                        snackbarHostState.showSnackbar(context.getString(R.string.msg_search_no_results))
+                    }
                 } catch (error: Exception) {
-                    snackbarHostState.showSnackbar(error.message ?: "Image search failed")
+                    snackbarHostState.showSnackbar(error.message ?: context.getString(R.string.msg_search_failed))
                 } finally {
                     isSearchingOnline = false
                 }
@@ -477,12 +524,14 @@ private fun KosmosScreen(
                     discoverResults = results
                 } else if (topicQuery != null) {
                     discoverResults = emptyList()
-                    snackbarHostState.showSnackbar("No wallpapers found for this topic right now.")
+                    snackbarHostState.showSnackbar(context.getString(R.string.msg_discover_topic_empty))
                 } else {
-                    snackbarHostState.showSnackbar("No fresh wallpapers were found. Your current results are still here.")
+                    snackbarHostState.showSnackbar(context.getString(R.string.msg_discover_refresh_empty))
                 }
             } catch (error: Exception) {
-                snackbarHostState.showSnackbar(error.message ?: "Discover refresh failed. Your current results are still here.")
+                snackbarHostState.showSnackbar(
+                    error.message ?: context.getString(R.string.msg_discover_refresh_failed)
+                )
             } finally {
                 isDiscoverLoading = false
             }
@@ -507,9 +556,11 @@ private fun KosmosScreen(
                     metadata.autoCategorize(it.file.name, it.title)
                     refreshLibrary()
                     selectedWallpaper = it
-                    snackbarHostState.showSnackbar("Added to your library")
+                    snackbarHostState.showSnackbar(context.getString(R.string.msg_added_to_library))
                 }
-                .onFailure { snackbarHostState.showSnackbar(it.message ?: "Couldn't import this file") }
+                .onFailure {
+                    snackbarHostState.showSnackbar(it.message ?: context.getString(R.string.msg_import_file_failed))
+                }
             isImporting = false
         }
     }
@@ -529,13 +580,18 @@ private fun KosmosScreen(
                         if (importingForPresets) metadata.setPreset(wallpaper.file.name, true)
                         PresetsWidgetProvider.refresh(context)
                     }
-                    .onFailure { snackbarHostState.showSnackbar(it.message ?: "Couldn't import a selected item") }
+                    .onFailure {
+                        snackbarHostState.showSnackbar(
+                            it.message ?: context.getString(R.string.msg_import_item_failed)
+                        )
+                    }
             }
             val wasPresetImport = importingForPresets
             importingForPresets = false
             refreshLibrary()
             snackbarHostState.showSnackbar(
-                if (wasPresetImport) "$imported item(s) added to Presets" else "$imported item(s) added from gallery"
+                if (wasPresetImport) context.getString(R.string.msg_items_added_presets, imported)
+                else context.getString(R.string.msg_items_added_gallery, imported)
             )
             isImporting = false
         }
@@ -588,7 +644,7 @@ private fun KosmosScreen(
         metadata.setPreset(wallpaper.file.name, true)
         PresetsWidgetProvider.refresh(context)
         favoriteVersion++
-        scope.launch { snackbarHostState.showSnackbar("Saved to Presets") }
+        scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.msg_saved_to_presets)) }
     }
     val handleRename: (StoredWallpaper, String) -> Unit = { wallpaper, newTitle ->
         scope.launch {
@@ -596,9 +652,13 @@ private fun KosmosScreen(
                 .onSuccess {
                     metadata.rename(wallpaper.file.name, it.file.name)
                     refreshLibrary()
-                    snackbarHostState.showSnackbar("Wallpaper renamed")
+                    snackbarHostState.showSnackbar(context.getString(R.string.msg_wallpaper_renamed))
                 }
-                .onFailure { snackbarHostState.showSnackbar(it.message ?: "Couldn't rename wallpaper") }
+                .onFailure {
+                    snackbarHostState.showSnackbar(
+                        it.message ?: context.getString(R.string.msg_wallpaper_rename_failed)
+                    )
+                }
         }
     }
     val handleRemove: (StoredWallpaper) -> Unit = { wallpaper ->
@@ -608,9 +668,11 @@ private fun KosmosScreen(
                 metadata.remove(wallpaper.file.name)
             }.onSuccess {
                 refreshLibrary()
-                snackbarHostState.showSnackbar("Wallpaper removed")
+                snackbarHostState.showSnackbar(context.getString(R.string.msg_wallpaper_removed))
             }.onFailure {
-                snackbarHostState.showSnackbar(it.message ?: "Couldn't remove wallpaper")
+                snackbarHostState.showSnackbar(
+                    it.message ?: context.getString(R.string.msg_wallpaper_remove_failed)
+                )
             }
         }
     }
@@ -621,7 +683,6 @@ private fun KosmosScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            // Floating Liquid Glass Top Bar
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -637,14 +698,14 @@ private fun KosmosScreen(
                             GlassIconButton(
                                 onClick = { showSearchScreen = false; tab = "Home" },
                                 icon = Icons.AutoMirrored.Outlined.ArrowBack,
-                                contentDescription = "Back",
+                                contentDescription = stringResource(R.string.action_back),
                                 size = 46.dp,
                                 tier = GlassTier.Regular
                             )
                             GlassSearchField(
                                 value = onlineQuery,
                                 onValueChange = { onlineQuery = it },
-                                placeholder = "Search wallpapers online…",
+                                placeholder = stringResource(R.string.search_hint),
                                 enabled = hasInternet && !isSearchingOnline,
                                 onSearch = performOnlineSearch,
                                 modifier = Modifier.weight(1f)
@@ -653,7 +714,7 @@ private fun KosmosScreen(
                                 onClick = performOnlineSearch,
                                 enabled = hasInternet && onlineQuery.isNotBlank() && !isSearchingOnline,
                                 icon = Icons.Outlined.Search,
-                                contentDescription = "Search",
+                                contentDescription = stringResource(R.string.action_search),
                                 size = 46.dp,
                                 tier = GlassTier.Regular,
                                 tintOverride = if (hasInternet && onlineQuery.isNotBlank()) {
@@ -681,7 +742,7 @@ private fun KosmosScreen(
                             GlassIconButton(
                                 onClick = { tab = "Home" },
                                 icon = Icons.AutoMirrored.Outlined.ArrowBack,
-                                contentDescription = "Back",
+                                contentDescription = stringResource(R.string.action_back),
                                 size = 40.dp,
                                 iconSize = 20.dp,
                                 tier = GlassTier.Regular
@@ -689,19 +750,19 @@ private fun KosmosScreen(
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Settings",
+                                    text = stringResource(R.string.action_settings),
                                     style = MaterialTheme.typography.titleLarge,
                                     color = palette.textPrimary
                                 )
                                 Text(
-                                    text = "Arka v${BuildConfig.VERSION_NAME}",
+                                    text = stringResource(R.string.settings_version_format, BuildConfig.VERSION_NAME),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.textTertiary
                                 )
                             }
                             if (availableUpdate != null) {
                                 GlassBadge(
-                                    text = "Update",
+                                    text = stringResource(R.string.action_update),
                                     containerColor = palette.accent.copy(alpha = 0.22f),
                                     contentColor = palette.accent,
                                     borderColor = palette.accent.copy(alpha = 0.55f),
@@ -729,7 +790,7 @@ private fun KosmosScreen(
                         ) {
                             Image(
                                 painter = painterResource(R.drawable.arka_logo),
-                                contentDescription = "Arka logo",
+                                contentDescription = stringResource(R.string.app_name),
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(CircleShape),
@@ -742,7 +803,7 @@ private fun KosmosScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
-                                        text = "Arka",
+                                        text = stringResource(R.string.app_name),
                                         style = MaterialTheme.typography.titleLarge.copy(
                                             fontWeight = FontWeight.Bold,
                                             letterSpacing = (-0.3).sp
@@ -759,7 +820,7 @@ private fun KosmosScreen(
                                     }
                                 }
                                 Text(
-                                    text = "by ZeroTech",
+                                    text = stringResource(R.string.by_zerotech),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.textTertiary
                                 )
@@ -767,7 +828,7 @@ private fun KosmosScreen(
                             GlassIconButton(
                                 onClick = { showSearchScreen = true; tab = "Search" },
                                 icon = Icons.Outlined.Search,
-                                contentDescription = "Search wallpapers",
+                                contentDescription = stringResource(R.string.cd_search_wallpapers),
                                 size = 40.dp,
                                 iconSize = 20.dp,
                                 tier = GlassTier.UltraThin
@@ -776,7 +837,7 @@ private fun KosmosScreen(
                             GlassIconButton(
                                 onClick = { tab = "Settings"; settingsSection = "General" },
                                 icon = Icons.Outlined.Settings,
-                                contentDescription = "Settings",
+                                contentDescription = stringResource(R.string.action_settings),
                                 size = 40.dp,
                                 iconSize = 20.dp,
                                 tier = GlassTier.UltraThin
@@ -786,7 +847,6 @@ private fun KosmosScreen(
                 }
             }
 
-            // Screen content with smooth transitions
             AnimatedContent(
                 targetState = tab,
                 transitionSpec = {
@@ -800,6 +860,8 @@ private fun KosmosScreen(
             ) { currentTab ->
                 when (currentTab) {
                     "Settings" -> {
+                        val selectedSectionLabel = settingsSectionPairs
+                            .firstOrNull { it.first == settingsSection }?.second ?: settingsGeneralLabel
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -807,9 +869,12 @@ private fun KosmosScreen(
                         ) {
                             Spacer(Modifier.height(4.dp))
                             GlassSegmentedControl(
-                                options = listOf("General", "Content", "About"),
-                                selectedOption = settingsSection,
-                                onOptionSelected = { settingsSection = it }
+                                options = settingsSectionPairs.map { it.second },
+                                selectedOption = selectedSectionLabel,
+                                onOptionSelected = { label ->
+                                    settingsSection = settingsSectionPairs
+                                        .firstOrNull { it.second == label }?.first ?: "General"
+                                }
                             )
                             Spacer(Modifier.height(14.dp))
                             AnimatedContent(
@@ -826,18 +891,18 @@ private fun KosmosScreen(
                                         ) {
                                             item {
                                                 SettingsGroup(
-                                                    title = "Appearance",
+                                                    title = stringResource(R.string.settings_appearance),
                                                     icon = Icons.Outlined.Palette
                                                 ) {
                                                     SettingsDropdown(
-                                                        title = "Theme",
+                                                        title = stringResource(R.string.settings_theme),
                                                         selected = themeMode,
                                                         options = listOf(
-                                                            "default" to "Amber Obsidian",
-                                                            "light" to "Frosted Light",
-                                                            "dark" to "Pure Dark",
-                                                            "forest" to "Forest Glass",
-                                                            "system" to "Follow system"
+                                                            "default" to stringResource(R.string.theme_amber),
+                                                            "light" to stringResource(R.string.theme_light),
+                                                            "dark" to stringResource(R.string.theme_dark),
+                                                            "forest" to stringResource(R.string.theme_forest),
+                                                            "system" to stringResource(R.string.theme_system)
                                                         ),
                                                         onSelected = onThemeModeChange
                                                     )
@@ -845,33 +910,30 @@ private fun KosmosScreen(
                                             }
                                             item {
                                                 SettingsGroup(
-                                                    title = "Language",
+                                                    title = stringResource(R.string.settings_language),
                                                     icon = Icons.Outlined.Language
                                                 ) {
                                                     SettingsDropdown(
-                                                        title = "App language",
-                                                        selected = languagePreference.ifBlank { "en-GB" },
-                                                        options = availableLanguages,
-                                                        onSelected = {
-                                                            languagePreference = it
-                                                            settings.edit { putString("language_preference", it) }
-                                                        }
+                                                        title = stringResource(R.string.settings_app_language),
+                                                        selected = languagePreference.ifBlank { ArkaLocaleManager.DEFAULT_LANGUAGE },
+                                                        options = availableLanguagePairs,
+                                                        onSelected = onLanguageChange
                                                     )
                                                 }
                                             }
                                             item {
                                                 SettingsGroup(
-                                                    title = "Wallpaper behavior",
+                                                    title = stringResource(R.string.settings_wallpaper_behavior),
                                                     icon = Icons.Outlined.Wallpaper
                                                 ) {
                                                     SettingsDropdown(
-                                                        title = "Apply presets to",
+                                                        title = stringResource(R.string.settings_apply_presets_to),
                                                         selected = applyPresetTo,
                                                         options = listOf(
-                                                            "home" to "Home screen",
-                                                            "lock" to "Lock screen",
-                                                            "both" to "Both",
-                                                            "ask" to "Ask every time"
+                                                            "home" to stringResource(R.string.apply_home),
+                                                            "lock" to stringResource(R.string.apply_lock),
+                                                            "both" to stringResource(R.string.apply_both),
+                                                            "ask" to stringResource(R.string.apply_ask)
                                                         ),
                                                         onSelected = {
                                                             applyPresetTo = it
@@ -882,11 +944,11 @@ private fun KosmosScreen(
                                             }
                                             item {
                                                 SettingsGroup(
-                                                    title = "Library storage",
+                                                    title = stringResource(R.string.settings_library_storage),
                                                     icon = Icons.Outlined.PhotoLibrary
                                                 ) {
                                                     Text(
-                                                        text = "Images selected from your gallery are copied into Arka, so they remain available in your library and presets even if moved or deleted elsewhere.",
+                                                        text = stringResource(R.string.settings_library_storage_desc),
                                                         color = palette.textSecondary,
                                                         style = MaterialTheme.typography.bodyMedium
                                                     )
@@ -903,7 +965,7 @@ private fun KosmosScreen(
                                         ) {
                                             item {
                                                 SettingsGroup(
-                                                    title = "Search safety",
+                                                    title = stringResource(R.string.settings_search_safety),
                                                     icon = Icons.Outlined.Shield
                                                 ) {
                                                     Row(
@@ -913,13 +975,13 @@ private fun KosmosScreen(
                                                     ) {
                                                         Column(Modifier.weight(1f)) {
                                                             Text(
-                                                                text = "Safe-for-work image search",
+                                                                text = stringResource(R.string.settings_sfw_title),
                                                                 style = MaterialTheme.typography.titleSmall,
                                                                 color = palette.textPrimary
                                                             )
                                                             Spacer(Modifier.height(2.dp))
                                                             Text(
-                                                                text = "Explicit results are not available in Arka.",
+                                                                text = stringResource(R.string.settings_sfw_desc),
                                                                 style = MaterialTheme.typography.bodySmall,
                                                                 color = palette.textSecondary
                                                             )
@@ -930,7 +992,7 @@ private fun KosmosScreen(
                                             }
                                             item {
                                                 SettingsGroup(
-                                                    title = "Preview preferences",
+                                                    title = stringResource(R.string.settings_preview_prefs),
                                                     icon = Icons.Outlined.VisibilityOff
                                                 ) {
                                                     Row(
@@ -940,13 +1002,13 @@ private fun KosmosScreen(
                                                     ) {
                                                         Column(Modifier.weight(1f)) {
                                                             Text(
-                                                                text = "Blur non-explicit sensitive previews",
+                                                                text = stringResource(R.string.settings_blur_sensitive_title),
                                                                 style = MaterialTheme.typography.titleSmall,
                                                                 color = palette.textPrimary
                                                             )
                                                             Spacer(Modifier.height(2.dp))
                                                             Text(
-                                                                text = "Saved preference for a future preview treatment. It does not change search results or image visibility yet.",
+                                                                text = stringResource(R.string.settings_blur_sensitive_desc),
                                                                 style = MaterialTheme.typography.bodySmall,
                                                                 color = palette.textSecondary
                                                             )
@@ -973,7 +1035,7 @@ private fun KosmosScreen(
                                         ) {
                                             item {
                                                 SettingsGroup(
-                                                    title = "Arka",
+                                                    title = stringResource(R.string.app_name),
                                                     icon = Icons.Outlined.Info
                                                 ) {
                                                     Row(
@@ -982,7 +1044,7 @@ private fun KosmosScreen(
                                                     ) {
                                                         Image(
                                                             painter = painterResource(R.drawable.arka_logo),
-                                                            contentDescription = "Arka",
+                                                            contentDescription = stringResource(R.string.app_name),
                                                             modifier = Modifier
                                                                 .size(52.dp)
                                                                 .clip(RoundedCornerShape(16.dp)),
@@ -990,20 +1052,22 @@ private fun KosmosScreen(
                                                         )
                                                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                                             Text(
-                                                                text = "Version ${BuildConfig.VERSION_NAME}",
+                                                                text = stringResource(R.string.settings_version_label, BuildConfig.VERSION_NAME),
                                                                 style = MaterialTheme.typography.titleMedium,
                                                                 color = palette.textPrimary
                                                             )
-                                                            GlassBadge(text = "Build ${BuildConfig.VERSION_CODE}")
+                                                            GlassBadge(
+                                                                text = stringResource(R.string.settings_build_label, BuildConfig.VERSION_CODE)
+                                                            )
                                                         }
                                                     }
                                                     Text(
-                                                        text = "Arka is a wallpaper engine developed by ZeroTech, built to discover, organize, and apply static and live wallpapers.",
+                                                        text = stringResource(R.string.settings_about_desc_1),
                                                         style = MaterialTheme.typography.bodyMedium,
                                                         color = palette.textPrimary
                                                     )
                                                     Text(
-                                                        text = "Choose wallpapers from your gallery, explore online artwork, save favorites, and manage your own presets.",
+                                                        text = stringResource(R.string.settings_about_desc_2),
                                                         style = MaterialTheme.typography.bodySmall,
                                                         color = palette.textSecondary
                                                     )
@@ -1013,7 +1077,7 @@ private fun KosmosScreen(
                                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                                     ) {
                                                         GlassButton(
-                                                            text = "Check for updates",
+                                                            text = stringResource(R.string.settings_check_updates),
                                                             leadingIcon = Icons.Outlined.SystemUpdate,
                                                             loading = isCheckingUpdates,
                                                             enabled = !isCheckingUpdates,
@@ -1022,7 +1086,10 @@ private fun KosmosScreen(
                                                         )
                                                         availableUpdate?.let { update ->
                                                             GlassBadge(
-                                                                text = if (update.isPrerelease) "Test build" else "Update ready",
+                                                                text = stringResource(
+                                                                    if (update.isPrerelease) R.string.settings_update_test
+                                                                    else R.string.settings_update_ready
+                                                                ),
                                                                 containerColor = if (update.isPrerelease) palette.dangerContainer else palette.accent.copy(alpha = 0.22f),
                                                                 contentColor = if (update.isPrerelease) palette.danger else palette.accent,
                                                                 borderColor = if (update.isPrerelease) palette.danger.copy(alpha = 0.45f) else palette.accent.copy(alpha = 0.55f),
@@ -1038,25 +1105,25 @@ private fun KosmosScreen(
                                                     icon = Icons.Outlined.Code
                                                 ) {
                                                     Text(
-                                                        text = "ZeroTech is an independent software studio creating thoughtful digital tools and experiences. Arka is built with a focus on expressive design, useful features, and a polished everyday experience.",
+                                                        text = stringResource(R.string.settings_zerotech_desc),
                                                         style = MaterialTheme.typography.bodyMedium,
                                                         color = palette.textSecondary
                                                     )
                                                     GlassDivider(Modifier.padding(vertical = 4.dp))
                                                     SettingsLinkRow(
                                                         label = "swar4j.space",
-                                                        subtitle = "Studio website",
+                                                        subtitle = stringResource(R.string.settings_link_website_sub),
                                                         onClick = { uriHandler.openUri("https://swar4j.space") }
                                                     )
                                                     GlassDivider()
                                                     SettingsLinkRow(
                                                         label = "GitHub · @xxSwar4jxx",
-                                                        subtitle = "Developer profile",
+                                                        subtitle = stringResource(R.string.settings_link_github_sub),
                                                         onClick = { uriHandler.openUri("https://github.com/xxSwar4jxx") }
                                                     )
                                                     GlassDivider()
                                                     SettingsLinkRow(
-                                                        label = "Arka source code",
+                                                        label = stringResource(R.string.settings_link_source),
                                                         subtitle = "github.com/xxSwar4jxx/kosmos",
                                                         onClick = { uriHandler.openUri("https://github.com/xxSwar4jxx/kosmos") }
                                                     )
@@ -1064,7 +1131,7 @@ private fun KosmosScreen(
                                             }
                                             item {
                                                 Text(
-                                                    text = "Arka © ZeroTech",
+                                                    text = stringResource(R.string.settings_copyright),
                                                     style = MaterialTheme.typography.labelMedium,
                                                     color = palette.textTertiary,
                                                     textAlign = TextAlign.Center,
@@ -1107,7 +1174,13 @@ private fun KosmosScreen(
                                     onApply = { target ->
                                         if (target.isAnimated) {
                                             runCatching { liveLauncher.launch(target.file) }
-                                                .onFailure { scope.launch { snackbarHostState.showSnackbar(it.message ?: "Couldn't open live preview") } }
+                                                .onFailure {
+                                                    scope.launch {
+                                                        snackbarHostState.showSnackbar(
+                                                            it.message ?: context.getString(R.string.msg_live_preview_failed)
+                                                        )
+                                                    }
+                                                }
                                         } else {
                                             selectedWallpaper = target
                                             showApplyDialog = true
@@ -1119,8 +1192,8 @@ private fun KosmosScreen(
                             item {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     HomeActionCard(
-                                        title = "Gallery",
-                                        subtitle = "Photos & video",
+                                        title = stringResource(R.string.home_action_gallery),
+                                        subtitle = stringResource(R.string.home_action_gallery_sub),
                                         icon = Icons.Outlined.PhotoLibrary,
                                         modifier = Modifier.weight(1f),
                                         enabled = !isImporting,
@@ -1131,16 +1204,16 @@ private fun KosmosScreen(
                                         }
                                     )
                                     HomeActionCard(
-                                        title = "Files",
-                                        subtitle = "Import media",
+                                        title = stringResource(R.string.home_action_files),
+                                        subtitle = stringResource(R.string.home_action_files_sub),
                                         icon = Icons.Outlined.FolderOpen,
                                         modifier = Modifier.weight(1f),
                                         enabled = !isImporting,
                                         onClick = { importLauncher.launch(SUPPORTED_MIME_TYPES) }
                                     )
                                     HomeActionCard(
-                                        title = "Presets",
-                                        subtitle = "Quick switch",
+                                        title = stringResource(R.string.nav_presets),
+                                        subtitle = stringResource(R.string.home_action_presets_sub),
                                         icon = Icons.Outlined.Bookmarks,
                                         modifier = Modifier.weight(1f),
                                         onClick = { tab = "Presets" }
@@ -1150,10 +1223,10 @@ private fun KosmosScreen(
                             item {
                                 GlassSectionHeader(
                                     title = favouritesLabel,
-                                    subtitle = if (favorites.isEmpty()) null else "${favorites.size} saved",
+                                    subtitle = if (favorites.isEmpty()) null else stringResource(R.string.label_saved_count, favorites.size),
                                     trailing = {
                                         GlassTextButton(
-                                            text = "View all",
+                                            text = stringResource(R.string.action_view_all),
                                             onClick = { tab = "Library"; filter = "Favorites" }
                                         )
                                     }
@@ -1180,7 +1253,7 @@ private fun KosmosScreen(
                                                 modifier = Modifier.size(22.dp)
                                             )
                                             Text(
-                                                text = "No favorites saved yet. Tap the heart on any wallpaper to pin it here.",
+                                                text = stringResource(R.string.home_empty_favorites),
                                                 color = palette.textSecondary,
                                                 style = MaterialTheme.typography.bodyMedium
                                             )
@@ -1207,11 +1280,11 @@ private fun KosmosScreen(
                             }
                             item {
                                 GlassSectionHeader(
-                                    title = "Recently added",
-                                    subtitle = if (recent.isEmpty()) null else "Latest imports",
+                                    title = stringResource(R.string.home_recently_added),
+                                    subtitle = if (recent.isEmpty()) null else stringResource(R.string.home_latest_imports),
                                     trailing = {
                                         GlassTextButton(
-                                            text = "Library",
+                                            text = stringResource(R.string.nav_library),
                                             onClick = { tab = "Library"; filter = "All" }
                                         )
                                     }
@@ -1238,13 +1311,13 @@ private fun KosmosScreen(
                                                 modifier = Modifier.size(22.dp)
                                             )
                                             Text(
-                                                text = "Import a wallpaper to get started.",
+                                                text = stringResource(R.string.home_empty_recent),
                                                 color = palette.textSecondary,
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 modifier = Modifier.weight(1f)
                                             )
                                             GlassButton(
-                                                text = "Import",
+                                                text = stringResource(R.string.action_import),
                                                 height = 38.dp,
                                                 enabled = !isImporting,
                                                 contentPadding = PaddingValues(horizontal = 14.dp),
@@ -1286,14 +1359,14 @@ private fun KosmosScreen(
                         ) {
                             Spacer(Modifier.height(4.dp))
                             GlassSectionHeader(
-                                title = "Your library",
-                                subtitle = "${filteredWallpapers.size} shown",
+                                title = stringResource(R.string.library_title),
+                                subtitle = stringResource(R.string.label_shown_count, filteredWallpapers.size),
                                 trailing = {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        GlassBadge(text = "${wallpapers.size} saved")
+                                        GlassBadge(text = stringResource(R.string.label_saved_count, wallpapers.size))
                                         GlassIconButton(
                                             onClick = {
                                                 galleryLauncher.launch(
@@ -1302,7 +1375,7 @@ private fun KosmosScreen(
                                             },
                                             enabled = !isImporting,
                                             icon = Icons.Outlined.Add,
-                                            contentDescription = "Import wallpaper",
+                                            contentDescription = stringResource(R.string.cd_import_wallpaper),
                                             size = 40.dp,
                                             tintOverride = palette.accent.copy(alpha = 0.9f),
                                             iconTint = palette.onAccent
@@ -1314,7 +1387,7 @@ private fun KosmosScreen(
                             GlassSearchField(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
-                                placeholder = "Search your wallpapers",
+                                placeholder = stringResource(R.string.library_search_hint),
                                 modifier = Modifier.fillMaxWidth()
                             )
                             Spacer(Modifier.height(10.dp))
@@ -1327,7 +1400,7 @@ private fun KosmosScreen(
                                 (listOf("All", "Favorites", "Photos", "Animated", "Presets") +
                                     WallpaperMetadataStore.CATEGORIES).distinct().forEach { option ->
                                     GlassFilterChip(
-                                        label = if (option == "Favorites") favouritesLabel else option,
+                                        label = filterLabel(option),
                                         selected = filter == option,
                                         onClick = { filter = option }
                                     )
@@ -1381,8 +1454,8 @@ private fun KosmosScreen(
                         ) {
                             Spacer(Modifier.height(4.dp))
                             GlassSectionHeader(
-                                title = "Discover",
-                                subtitle = "Fresh wallpapers selected for you",
+                                title = stringResource(R.string.discover_title),
+                                subtitle = stringResource(R.string.discover_subtitle),
                                 trailing = {
                                     GlassIconButton(
                                         onClick = {
@@ -1391,7 +1464,7 @@ private fun KosmosScreen(
                                         },
                                         enabled = hasInternet && !isDiscoverLoading,
                                         icon = Icons.Outlined.Refresh,
-                                        contentDescription = "Refresh Discover",
+                                        contentDescription = stringResource(R.string.cd_refresh_discover),
                                         size = 42.dp,
                                         tier = GlassTier.Regular
                                     )
@@ -1404,12 +1477,12 @@ private fun KosmosScreen(
                                     .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                discoverTopicPairs.forEach { (label, query) ->
+                                discoverTopicPairs.forEach { (key, query) ->
                                     GlassFilterChip(
-                                        label = label,
-                                        selected = selectedDiscoverTopic == label,
+                                        label = stringResource(topicLabel(key)),
+                                        selected = selectedDiscoverTopic == key,
                                         onClick = {
-                                            selectedDiscoverTopic = label
+                                            selectedDiscoverTopic = key
                                             loadDiscover(topicQuery = query, advanceBatch = query == null)
                                         }
                                     )
@@ -1419,8 +1492,8 @@ private fun KosmosScreen(
                             when {
                                 !hasInternet -> GlassEmptyState(
                                     icon = Icons.Outlined.CloudOff,
-                                    title = "Offline right now",
-                                    subtitle = "Connect to the internet to discover fresh wallpapers from across the web.",
+                                    title = stringResource(R.string.discover_offline_title),
+                                    subtitle = stringResource(R.string.discover_offline_sub),
                                     modifier = Modifier
                                         .weight(1f)
                                         .padding(bottom = navBottomClearance)
@@ -1432,9 +1505,9 @@ private fun KosmosScreen(
                                 )
                                 discoverResults.isEmpty() -> GlassEmptyState(
                                     icon = Icons.Outlined.Explore,
-                                    title = "Nothing here yet",
-                                    subtitle = "No images are available right now. Try refreshing or switching topics.",
-                                    actionLabel = "Refresh",
+                                    title = stringResource(R.string.discover_empty_title),
+                                    subtitle = stringResource(R.string.discover_empty_sub),
+                                    actionLabel = stringResource(R.string.action_refresh),
                                     actionEnabled = hasInternet && !isDiscoverLoading,
                                     onAction = { loadDiscover(topicQuery = null, advanceBatch = true) },
                                     modifier = Modifier
@@ -1464,9 +1537,13 @@ private fun KosmosScreen(
                                                         .onSuccess { saved ->
                                                             metadata.autoCategorize(saved.file.name, result.title)
                                                             refreshLibrary()
-                                                            snackbarHostState.showSnackbar("Saved to your library")
+                                                            snackbarHostState.showSnackbar(context.getString(R.string.msg_saved_library))
                                                         }
-                                                        .onFailure { snackbarHostState.showSnackbar(it.message ?: "Download failed") }
+                                                        .onFailure {
+                                                            snackbarHostState.showSnackbar(
+                                                                it.message ?: context.getString(R.string.msg_download_failed)
+                                                            )
+                                                        }
                                                     downloadingId = null
                                                 }
                                             },
@@ -1480,7 +1557,11 @@ private fun KosmosScreen(
                                                             selectedWallpaper = downloaded
                                                             showApplyDialog = true
                                                         }
-                                                        .onFailure { snackbarHostState.showSnackbar(it.message ?: "Couldn't download wallpaper") }
+                                                        .onFailure {
+                                                            snackbarHostState.showSnackbar(
+                                                                it.message ?: context.getString(R.string.msg_download_wallpaper_failed)
+                                                            )
+                                                        }
                                                     downloadingId = null
                                                 }
                                             }
@@ -1492,7 +1573,9 @@ private fun KosmosScreen(
                     }
 
                     "Presets" -> {
-                        val userPresets = wallpapers.filter { !it.isPreset && metadata.isPreset(it.file.name) }
+                        val userPresets = remember(wallpapers, favoriteVersion) {
+                            wallpapers.filter { !it.isPreset && metadata.isPreset(it.file.name) }
+                        }
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -1500,8 +1583,8 @@ private fun KosmosScreen(
                         ) {
                             Spacer(Modifier.height(4.dp))
                             GlassSectionHeader(
-                                title = "Presets",
-                                subtitle = "One-tap wallpapers synced with your widget",
+                                title = stringResource(R.string.presets_title),
+                                subtitle = stringResource(R.string.presets_subtitle),
                                 trailing = {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -1513,7 +1596,7 @@ private fun KosmosScreen(
                                         GlassIconButton(
                                             onClick = { showAddPresetDialog = true },
                                             icon = Icons.Outlined.Add,
-                                            contentDescription = "Add Preset",
+                                            contentDescription = stringResource(R.string.cd_add_preset),
                                             size = 42.dp,
                                             tintOverride = palette.accent.copy(alpha = 0.9f),
                                             iconTint = palette.onAccent
@@ -1525,9 +1608,9 @@ private fun KosmosScreen(
                             if (userPresets.isEmpty()) {
                                 GlassEmptyState(
                                     icon = Icons.Outlined.Bookmarks,
-                                    title = "No presets yet",
-                                    subtitle = "Pin your favourite wallpapers here for quick switching and home-screen widget access.",
-                                    actionLabel = "Add Preset",
+                                    title = stringResource(R.string.presets_empty_title),
+                                    subtitle = stringResource(R.string.presets_empty_sub),
+                                    actionLabel = stringResource(R.string.presets_add_button),
                                     onAction = { showAddPresetDialog = true },
                                     modifier = Modifier
                                         .weight(1f)
@@ -1547,7 +1630,13 @@ private fun KosmosScreen(
                                             onApply = {
                                                 if (wallpaper.isAnimated) {
                                                     runCatching { liveLauncher.launch(wallpaper.file) }
-                                                        .onFailure { scope.launch { snackbarHostState.showSnackbar(it.message ?: "Couldn't open live wallpaper") } }
+                                                        .onFailure {
+                                                            scope.launch {
+                                                                snackbarHostState.showSnackbar(
+                                                                    it.message ?: context.getString(R.string.msg_live_wallpaper_failed)
+                                                                )
+                                                            }
+                                                        }
                                                 } else {
                                                     val destination = when (applyPresetTo) {
                                                         "home" -> WallpaperDestination.HOME
@@ -1559,7 +1648,7 @@ private fun KosmosScreen(
                                                         selectedWallpaper = wallpaper
                                                         showApplyDialog = true
                                                     } else {
-                                                        applyWallpaper(scope, applier, wallpaper, destination, snackbarHostState) { }
+                                                        applyWallpaper(context, scope, applier, wallpaper, destination, snackbarHostState) { }
                                                     }
                                                 }
                                             },
@@ -1583,15 +1672,19 @@ private fun KosmosScreen(
                         ) {
                             Spacer(Modifier.height(4.dp))
                             GlassSectionHeader(
-                                title = "Search results",
-                                subtitle = if (onlineResults.isNotEmpty()) "${onlineResults.size} results for “$onlineQuery”" else "Online artwork search"
+                                title = stringResource(R.string.search_results_title),
+                                subtitle = if (onlineResults.isNotEmpty()) {
+                                    stringResource(R.string.search_results_count, onlineResults.size, onlineQuery)
+                                } else {
+                                    stringResource(R.string.search_results_subtitle)
+                                }
                             )
                             Spacer(Modifier.height(12.dp))
                             when {
                                 !hasInternet -> GlassEmptyState(
                                     icon = Icons.Outlined.CloudOff,
-                                    title = "No internet connection",
-                                    subtitle = "Connect to the internet to search for wallpapers online.",
+                                    title = stringResource(R.string.search_offline_title),
+                                    subtitle = stringResource(R.string.search_offline_sub),
                                     modifier = Modifier
                                         .weight(1f)
                                         .padding(bottom = 28.dp)
@@ -1603,8 +1696,8 @@ private fun KosmosScreen(
                                 )
                                 onlineResults.isEmpty() -> GlassEmptyState(
                                     icon = Icons.Outlined.ImageSearch,
-                                    title = "Find something striking",
-                                    subtitle = "Search for nature, space, abstract art, anime, or minimalist wallpapers.",
+                                    title = stringResource(R.string.search_empty_title),
+                                    subtitle = stringResource(R.string.search_empty_sub),
                                     modifier = Modifier
                                         .weight(1f)
                                         .padding(bottom = 28.dp)
@@ -1632,9 +1725,13 @@ private fun KosmosScreen(
                                                         runCatching { storage.downloadSearchResult(result) }
                                                             .onSuccess {
                                                                 refreshLibrary()
-                                                                snackbarHostState.showSnackbar("Saved to your library")
+                                                                snackbarHostState.showSnackbar(context.getString(R.string.msg_saved_library))
                                                             }
-                                                            .onFailure { snackbarHostState.showSnackbar(it.message ?: "Download failed") }
+                                                            .onFailure {
+                                                                snackbarHostState.showSnackbar(
+                                                                    it.message ?: context.getString(R.string.msg_download_failed)
+                                                                )
+                                                            }
                                                         downloadingId = null
                                                     }
                                                 },
@@ -1648,7 +1745,11 @@ private fun KosmosScreen(
                                                                 selectedWallpaper = downloaded
                                                                 showApplyDialog = true
                                                             }
-                                                            .onFailure { snackbarHostState.showSnackbar(it.message ?: "Couldn't download wallpaper") }
+                                                            .onFailure {
+                                                                snackbarHostState.showSnackbar(
+                                                                    it.message ?: context.getString(R.string.msg_download_wallpaper_failed)
+                                                                )
+                                                            }
                                                         downloadingId = null
                                                     }
                                                 }
@@ -1656,7 +1757,9 @@ private fun KosmosScreen(
                                         }
                                     }
                                     GlassButton(
-                                        text = if (isSearchingOnline) "Loading…" else "Load more",
+                                        text = stringResource(
+                                            if (isSearchingOnline) R.string.action_loading else R.string.action_load_more
+                                        ),
                                         primary = false,
                                         loading = isSearchingOnline,
                                         enabled = hasInternet && !isSearchingOnline,
@@ -1673,9 +1776,15 @@ private fun KosmosScreen(
                                                         if (more.isNotEmpty()) {
                                                             onlineResults = (onlineResults + more).distinctBy { it.id }
                                                             onlinePage = nextPage
-                                                        } else snackbarHostState.showSnackbar("No more results for this search")
+                                                        } else {
+                                                            snackbarHostState.showSnackbar(context.getString(R.string.msg_search_no_more))
+                                                        }
                                                     }
-                                                    .onFailure { snackbarHostState.showSnackbar(it.message ?: "Couldn't load more results") }
+                                                    .onFailure {
+                                                        snackbarHostState.showSnackbar(
+                                                            it.message ?: context.getString(R.string.msg_search_load_more_failed)
+                                                        )
+                                                    }
                                                 isSearchingOnline = false
                                             }
                                         }
@@ -1688,7 +1797,6 @@ private fun KosmosScreen(
             }
         }
 
-        // Floating Snackbar sitting cleanly above the navigation bar
         GlassSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
@@ -1699,7 +1807,6 @@ private fun KosmosScreen(
                 )
         )
 
-        // Floating Liquid Glass Navigation Bar
         AnimatedVisibility(
             visible = showFloatingNav,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(tween(220)),
@@ -1716,7 +1823,6 @@ private fun KosmosScreen(
             )
         }
 
-        // Update Downloading Blocking Glass Overlay
         if (isDownloadingUpdate) {
             Box(
                 modifier = Modifier
@@ -1726,7 +1832,7 @@ private fun KosmosScreen(
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        onClick = { /* Intentionally consume taps while preparing the installer. */ }
+                        onClick = { }
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -1746,7 +1852,7 @@ private fun KosmosScreen(
                             modifier = Modifier.size(46.dp)
                         )
                         Text(
-                            text = "Processing" + ".".repeat(processingDots),
+                            text = stringResource(R.string.action_processing) + ".".repeat(processingDots),
                             color = palette.textPrimary,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
@@ -1757,13 +1863,9 @@ private fun KosmosScreen(
         }
     }
 
-    // Language Onboarding Dialog
     if (languagePreference.isBlank()) {
         GlassDialog(
-            onDismissRequest = {
-                languagePreference = "en-GB"
-                settings.edit { putString("language_preference", "en-GB") }
-            },
+            onDismissRequest = { onLanguageChange(ArkaLocaleManager.DEFAULT_LANGUAGE) },
             showCloseButton = false
         ) {
             GlassSurface(
@@ -1784,14 +1886,14 @@ private fun KosmosScreen(
             }
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "Choose your language",
+                text = stringResource(R.string.dialog_language_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = palette.textPrimary,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "You can change this later in General settings.",
+                text = stringResource(R.string.dialog_language_sub),
                 style = MaterialTheme.typography.bodySmall,
                 color = palette.textSecondary,
                 textAlign = TextAlign.Center
@@ -1803,16 +1905,13 @@ private fun KosmosScreen(
                     .heightIn(max = 340.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                items(availableLanguages) { (code, label) ->
+                items(availableLanguagePairs) { (code, label) ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(GlassRadii.Control))
                             .background(palette.glassThin)
-                            .clickable {
-                                languagePreference = code
-                                settings.edit { putString("language_preference", code) }
-                            }
+                            .clickable { onLanguageChange(code) }
                             .padding(horizontal = 16.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -1829,26 +1928,25 @@ private fun KosmosScreen(
         }
     }
 
-    // Add Preset Bottom Sheet
     if (showAddPresetDialog) {
         val availableToSave = wallpapers.filterNot { it.isPreset || metadata.isPreset(it.file.name) }
         GlassBottomSheet(onDismissRequest = { showAddPresetDialog = false }) {
             Text(
-                text = "Add a preset",
+                text = stringResource(R.string.presets_dialog_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = palette.textPrimary,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Choose a wallpaper from your library or import directly from your gallery.",
+                text = stringResource(R.string.presets_dialog_sub),
                 style = MaterialTheme.typography.bodySmall,
                 color = palette.textSecondary,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(14.dp))
             GlassButton(
-                text = "Import from gallery",
+                text = stringResource(R.string.presets_import_gallery),
                 leadingIcon = Icons.Outlined.PhotoLibrary,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
@@ -1902,7 +2000,9 @@ private fun KosmosScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = if (wallpaper.isAnimated) "Animated" else "Photo",
+                                    text = stringResource(
+                                        if (wallpaper.isAnimated) R.string.label_animated else R.string.label_photo
+                                    ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.textTertiary
                                 )
@@ -1919,7 +2019,7 @@ private fun KosmosScreen(
             }
             Spacer(Modifier.height(12.dp))
             GlassButton(
-                text = "Done",
+                text = stringResource(R.string.action_done),
                 primary = false,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { showAddPresetDialog = false }
@@ -1927,9 +2027,9 @@ private fun KosmosScreen(
         }
     }
 
-    // Wallpaper Preview & Detail Glass Dialog
     if (!showApplyDialog) selectedWallpaper?.let { wallpaper ->
         val isFav = metadata.isFavorite(wallpaper.file.name)
+        val currentCategoryKey = metadata.category(wallpaper.file.name)
         GlassDialog(
             onDismissRequest = { selectedWallpaper = null; showApplyDialog = false; deleteAfterApply = false },
             maxWidth = 400.dp,
@@ -1948,7 +2048,7 @@ private fun KosmosScreen(
                     contentScale = ContentScale.Crop
                 )
                 GlassBadge(
-                    text = if (wallpaper.isAnimated) "Live" else "Static",
+                    text = stringResource(if (wallpaper.isAnimated) R.string.label_live else R.string.label_static),
                     leadingIcon = if (wallpaper.isAnimated) Icons.Outlined.PlayCircle else Icons.Outlined.Wallpaper,
                     containerColor = palette.imageBadgeFill,
                     contentColor = Color.White,
@@ -1960,7 +2060,9 @@ private fun KosmosScreen(
                 GlassIconButton(
                     onClick = { handleFavorite(wallpaper) },
                     icon = if (isFav) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                    contentDescription = if (isFav) "Remove from Favorites" else "Save to Favorites",
+                    contentDescription = stringResource(
+                        if (isFav) R.string.cd_remove_favorite else R.string.cd_save_favorite
+                    ),
                     size = 40.dp,
                     iconSize = 20.dp,
                     tintOverride = palette.imageBadgeFill,
@@ -1985,7 +2087,10 @@ private fun KosmosScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (wallpaper.isAnimated) "Animated wallpaper" else "Static wallpaper",
+                        text = stringResource(
+                            if (wallpaper.isAnimated) R.string.label_animated_wallpaper
+                            else R.string.label_static_wallpaper
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.textSecondary
                     )
@@ -2002,7 +2107,7 @@ private fun KosmosScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = metadata.category(wallpaper.file.name),
+                            text = ArkaLocaleManager.localizedCategory(context, currentCategoryKey),
                             style = MaterialTheme.typography.labelMedium,
                             color = palette.textPrimary
                         )
@@ -2018,9 +2123,9 @@ private fun KosmosScreen(
                         onDismissRequest = { showCategoryMenu = false }
                     ) {
                         WallpaperMetadataStore.CATEGORIES.forEach { category ->
-                            val selected = metadata.category(wallpaper.file.name) == category
+                            val selected = currentCategoryKey == category
                             GlassDropdownMenuItem(
-                                text = category,
+                                text = ArkaLocaleManager.localizedCategory(context, category),
                                 selected = selected,
                                 leadingIcon = if (selected) Icons.Outlined.Check else null,
                                 onClick = {
@@ -2039,19 +2144,27 @@ private fun KosmosScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 GlassButton(
-                    text = "Close",
+                    text = stringResource(R.string.action_close),
                     primary = false,
                     onClick = { selectedWallpaper = null; showApplyDialog = false; deleteAfterApply = false },
                     modifier = Modifier.weight(0.42f)
                 )
                 GlassButton(
-                    text = if (wallpaper.isAnimated) "Preview live" else "Apply",
+                    text = stringResource(
+                        if (wallpaper.isAnimated) R.string.action_preview_live else R.string.action_apply
+                    ),
                     leadingIcon = if (wallpaper.isAnimated) Icons.Outlined.PlayCircle else Icons.Outlined.Wallpaper,
                     onClick = {
                         if (wallpaper.isAnimated) {
                             runCatching { liveLauncher.launch(wallpaper.file) }
                                 .onSuccess { selectedWallpaper = null }
-                                .onFailure { scope.launch { snackbarHostState.showSnackbar(it.message ?: "Couldn't open live preview") } }
+                                .onFailure {
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            it.message ?: context.getString(R.string.msg_live_preview_failed)
+                                        )
+                                    }
+                                }
                         } else showApplyDialog = true
                     },
                     modifier = Modifier.weight(0.58f)
@@ -2062,26 +2175,29 @@ private fun KosmosScreen(
 
     fun startUpdateDownload(update: ArkaUpdate) {
         if (isDownloadingUpdate) return
-        // Set this synchronously so the blocking overlay appears on the very
-        // next frame, before the download manager is enqueued.
         isDownloadingUpdate = true
         scope.launch {
             try {
                 ArkaUpdateManager.downloadAndInstall(context, update)
             } catch (error: Exception) {
-                snackbarHostState.showSnackbar(error.message ?: "Couldn't download update")
+                snackbarHostState.showSnackbar(
+                    error.message ?: context.getString(R.string.msg_update_download_failed)
+                )
             } finally {
                 isDownloadingUpdate = false
             }
         }
     }
 
-    // Update Available Dialog
     if (updateDialogVisible && availableUpdate != null) {
         val update = availableUpdate!!
+        val badgeText = update.displayVersion + " • " + stringResource(
+            if (update.isPrerelease) R.string.dialog_update_badge_experimental
+            else R.string.dialog_update_badge_stable
+        )
         GlassDialog(onDismissRequest = { updateDialogVisible = false }) {
             GlassBadge(
-                text = update.displayVersion + if (update.isPrerelease) " • EXPERIMENTAL" else " • STABLE",
+                text = badgeText,
                 containerColor = if (update.isPrerelease) palette.dangerContainer else palette.accent.copy(alpha = 0.22f),
                 contentColor = if (update.isPrerelease) palette.danger else palette.accent,
                 borderColor = if (update.isPrerelease) palette.danger.copy(alpha = 0.5f) else palette.accent.copy(alpha = 0.5f),
@@ -2089,14 +2205,14 @@ private fun KosmosScreen(
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                text = "Update Available",
+                text = stringResource(R.string.dialog_update_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = palette.textPrimary,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "A new version of Arka is ready to install. Would you like to update now?",
+                text = stringResource(R.string.dialog_update_sub),
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.textSecondary,
                 textAlign = TextAlign.Center
@@ -2127,7 +2243,7 @@ private fun KosmosScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 GlassButton(
-                    text = "Later",
+                    text = stringResource(R.string.action_later),
                     primary = false,
                     onClick = {
                         dismissedUpdateBuild = update.buildNumber
@@ -2136,7 +2252,9 @@ private fun KosmosScreen(
                     modifier = Modifier.weight(1f)
                 )
                 GlassButton(
-                    text = if (isDownloadingUpdate) "Downloading…" else "Update",
+                    text = stringResource(
+                        if (isDownloadingUpdate) R.string.action_downloading else R.string.action_update
+                    ),
                     loading = isDownloadingUpdate,
                     enabled = !isDownloadingUpdate,
                     onClick = {
@@ -2149,7 +2267,7 @@ private fun KosmosScreen(
             }
             Spacer(Modifier.height(6.dp))
             GlassTextButton(
-                text = "Skip this version",
+                text = stringResource(R.string.dialog_update_skip),
                 color = palette.textTertiary,
                 onClick = {
                     settings.edit { putInt("skipped_update_build", update.buildNumber) }
@@ -2159,7 +2277,6 @@ private fun KosmosScreen(
         }
     }
 
-    // Experimental Update Warning Dialog
     if (experimentalWarningVisible && availableUpdate?.isPrerelease == true) {
         val update = availableUpdate!!
         GlassDialog(onDismissRequest = { experimentalWarningVisible = false }) {
@@ -2181,14 +2298,14 @@ private fun KosmosScreen(
             }
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "Experimental Build",
+                text = stringResource(R.string.dialog_experimental_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = palette.danger,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "The update you're about to download is experimental and may break some app functions or cause unexpected issues.",
+                text = stringResource(R.string.dialog_experimental_sub),
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.textSecondary,
                 textAlign = TextAlign.Center
@@ -2199,13 +2316,13 @@ private fun KosmosScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 GlassButton(
-                    text = "Cancel",
+                    text = stringResource(R.string.action_cancel),
                     primary = false,
                     onClick = { experimentalWarningVisible = false },
                     modifier = Modifier.weight(1f)
                 )
                 GlassButton(
-                    text = "Continue",
+                    text = stringResource(R.string.action_continue),
                     danger = true,
                     enabled = !isDownloadingUpdate,
                     onClick = {
@@ -2218,7 +2335,6 @@ private fun KosmosScreen(
         }
     }
 
-    // What's New Dialog
     if (showWhatsNew) {
         GlassDialog(onDismissRequest = { showWhatsNew = false }) {
             GlassBadge(
@@ -2230,14 +2346,14 @@ private fun KosmosScreen(
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "What's new in Arka",
+                text = stringResource(R.string.dialog_whats_new_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = palette.textPrimary,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Highlights from the latest update.",
+                text = stringResource(R.string.dialog_whats_new_sub),
                 style = MaterialTheme.typography.bodySmall,
                 color = palette.textSecondary,
                 textAlign = TextAlign.Center
@@ -2248,12 +2364,12 @@ private fun KosmosScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 listOf(
-                    "Complete Liquid Glass redesign across every screen, dialog, sheet, and widget configurator.",
-                    "Floating translucent navigation bar with spring-animated lens selection.",
-                    "Preset widget tiles give individual press feedback when selected.",
-                    "Photo Frame widget picker features an Arka-style preview artwork.",
-                    "In-app updates include a processing overlay and experimental-build warnings."
-                ).forEach { note ->
+                    R.string.dialog_whats_new_1,
+                    R.string.dialog_whats_new_2,
+                    R.string.dialog_whats_new_3,
+                    R.string.dialog_whats_new_4,
+                    R.string.dialog_whats_new_5
+                ).forEach { noteRes ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2272,7 +2388,7 @@ private fun KosmosScreen(
                                 .size(17.dp)
                         )
                         Text(
-                            text = note,
+                            text = stringResource(noteRes),
                             style = MaterialTheme.typography.bodySmall,
                             color = palette.textPrimary
                         )
@@ -2281,7 +2397,7 @@ private fun KosmosScreen(
             }
             Spacer(Modifier.height(20.dp))
             GlassButton(
-                text = "Got it",
+                text = stringResource(R.string.action_got_it),
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { showWhatsNew = false }
             )
@@ -2300,27 +2416,26 @@ private fun KosmosScreen(
         }
     }
 
-    // Apply Wallpaper Destination Bottom Sheet
     if (showApplyDialog && selectedWallpaper != null) {
         GlassBottomSheet(onDismissRequest = { showApplyDialog = false; deleteAfterApply = false }) {
             Text(
-                text = "Apply wallpaper",
+                text = stringResource(R.string.dialog_apply_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = palette.textPrimary,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Where would you like to use this wallpaper?",
+                text = stringResource(R.string.dialog_apply_sub),
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.textSecondary,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(16.dp))
             val destinations = listOf(
-                Triple("Home screen", Icons.Outlined.Home, WallpaperDestination.HOME),
-                Triple("Lock screen", Icons.Outlined.Lock, WallpaperDestination.LOCK),
-                Triple("Home & Lock screen", Icons.Outlined.Smartphone, WallpaperDestination.BOTH)
+                Triple(stringResource(R.string.apply_home), Icons.Outlined.Home, WallpaperDestination.HOME),
+                Triple(stringResource(R.string.apply_lock), Icons.Outlined.Lock, WallpaperDestination.LOCK),
+                Triple(stringResource(R.string.apply_home_and_lock), Icons.Outlined.Smartphone, WallpaperDestination.BOTH)
             )
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 destinations.forEach { (label, icon, destination) ->
@@ -2334,7 +2449,7 @@ private fun KosmosScreen(
                             )
                             .clickable {
                                 val wallpaper = selectedWallpaper ?: return@clickable
-                                applyWallpaper(scope, applier, wallpaper, destination, snackbarHostState) {
+                                applyWallpaper(context, scope, applier, wallpaper, destination, snackbarHostState) {
                                     showApplyDialog = false
                                     selectedWallpaper = null
                                     if (deleteAfterApply) {
@@ -2345,7 +2460,9 @@ private fun KosmosScreen(
                                                 metadata.remove(wallpaper.file.name)
                                                 refreshLibrary()
                                             }.onFailure {
-                                                snackbarHostState.showSnackbar("Wallpaper applied, but its temporary download couldn't be removed")
+                                                snackbarHostState.showSnackbar(
+                                                    context.getString(R.string.msg_wallpaper_temp_delete_failed)
+                                                )
                                             }
                                         }
                                     }
@@ -2375,7 +2492,7 @@ private fun KosmosScreen(
             }
             Spacer(Modifier.height(14.dp))
             GlassButton(
-                text = "Cancel",
+                text = stringResource(R.string.action_cancel),
                 primary = false,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { showApplyDialog = false; deleteAfterApply = false }
@@ -2394,9 +2511,13 @@ private fun EmptyLibrary(
 ) {
     GlassEmptyState(
         icon = if (isFiltered) Icons.Outlined.ImageSearch else Icons.Outlined.PhotoLibrary,
-        title = if (isFiltered) "Nothing found" else "A blank canvas",
-        subtitle = if (isFiltered) "Try another filter or clear your search query." else "Import a wallpaper to start building your library.",
-        actionLabel = if (isFiltered) "Clear filters" else if (isImporting) "Importing…" else "Choose a wallpaper",
+        title = stringResource(if (isFiltered) R.string.library_empty_filtered_title else R.string.library_empty_title),
+        subtitle = stringResource(if (isFiltered) R.string.library_empty_filtered_sub else R.string.library_empty_sub),
+        actionLabel = when {
+            isFiltered -> stringResource(R.string.library_clear_filters)
+            isImporting -> stringResource(R.string.action_importing)
+            else -> stringResource(R.string.library_choose_wallpaper)
+        },
         actionEnabled = !isImporting,
         onAction = if (isFiltered) onResetFilter else onImport,
         modifier = modifier
@@ -2457,7 +2578,7 @@ private fun WallpaperTile(
                 )
                 if (wallpaper.isAnimated || wallpaper.isPreset) {
                     GlassBadge(
-                        text = if (wallpaper.isAnimated) "Live" else "Built-in",
+                        text = stringResource(if (wallpaper.isAnimated) R.string.label_live else R.string.label_built_in),
                         leadingIcon = if (wallpaper.isAnimated) Icons.Outlined.PlayCircle else Icons.Outlined.AutoAwesome,
                         containerColor = palette.imageBadgeFill,
                         contentColor = Color.White,
@@ -2470,7 +2591,9 @@ private fun WallpaperTile(
                 GlassIconButton(
                     onClick = onFavorite,
                     icon = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                    contentDescription = if (favorite) "Remove from Favorites" else "Save to Favorites",
+                    contentDescription = stringResource(
+                        if (favorite) R.string.cd_remove_favorite else R.string.cd_save_favorite
+                    ),
                     size = 34.dp,
                     iconSize = 18.dp,
                     tintOverride = palette.imageBadgeFill,
@@ -2495,11 +2618,13 @@ private fun WallpaperTile(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = when {
-                            wallpaper.isPreset -> "Preinstalled"
-                            wallpaper.isAnimated -> "Animated"
-                            else -> "Photo"
-                        },
+                        text = stringResource(
+                            when {
+                                wallpaper.isPreset -> R.string.label_preinstalled
+                                wallpaper.isAnimated -> R.string.label_animated
+                                else -> R.string.label_photo
+                            }
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = palette.textTertiary,
                         maxLines = 1
@@ -2509,7 +2634,7 @@ private fun WallpaperTile(
                     GlassIconButton(
                         onClick = { menuExpanded = true },
                         icon = Icons.Outlined.MoreVert,
-                        contentDescription = "Wallpaper options",
+                        contentDescription = stringResource(R.string.cd_wallpaper_options),
                         size = 34.dp,
                         iconSize = 18.dp,
                         tier = GlassTier.UltraThin,
@@ -2520,30 +2645,32 @@ private fun WallpaperTile(
                         onDismissRequest = { menuExpanded = false }
                     ) {
                         GlassDropdownMenuItem(
-                            text = "Apply",
+                            text = stringResource(R.string.action_apply),
                             leadingIcon = Icons.Outlined.Wallpaper,
                             onClick = { menuExpanded = false; onApply() }
                         )
                         GlassDropdownMenuItem(
-                            text = "Rename",
+                            text = stringResource(R.string.action_rename),
                             leadingIcon = Icons.Outlined.Edit,
                             enabled = !wallpaper.isPreset,
                             onClick = { menuExpanded = false; showRename = true }
                         )
                         GlassDropdownMenuItem(
-                            text = "Save to Presets",
+                            text = stringResource(R.string.label_save_to_presets),
                             leadingIcon = Icons.Outlined.BookmarkAdd,
                             onClick = { menuExpanded = false; onSavePreset() }
                         )
                         GlassDropdownMenuItem(
-                            text = if (favorite) "Remove from Favourites" else "Favourite",
+                            text = stringResource(
+                                if (favorite) R.string.label_remove_from_favourites else R.string.label_favourite
+                            ),
                             leadingIcon = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
                             onClick = { menuExpanded = false; onFavorite() }
                         )
                         if (!wallpaper.isPreset) {
                             GlassDivider(Modifier.padding(vertical = 4.dp))
                             GlassDropdownMenuItem(
-                                text = "Remove",
+                                text = stringResource(R.string.action_remove),
                                 leadingIcon = Icons.Outlined.DeleteOutline,
                                 destructive = true,
                                 onClick = { menuExpanded = false; onRemove() }
@@ -2558,7 +2685,7 @@ private fun WallpaperTile(
     if (showRename) {
         GlassDialog(onDismissRequest = { showRename = false }) {
             Text(
-                text = "Rename wallpaper",
+                text = stringResource(R.string.dialog_rename_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = palette.textPrimary,
                 modifier = Modifier.fillMaxWidth()
@@ -2567,7 +2694,7 @@ private fun WallpaperTile(
             GlassTextField(
                 value = renameText,
                 onValueChange = { renameText = it },
-                label = "Wallpaper name"
+                label = stringResource(R.string.dialog_rename_wallpaper_label)
             )
             Spacer(Modifier.height(18.dp))
             Row(
@@ -2575,14 +2702,14 @@ private fun WallpaperTile(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 GlassButton(
-                    text = "Cancel",
+                    text = stringResource(R.string.action_cancel),
                     primary = false,
                     height = 46.dp,
                     modifier = Modifier.weight(1f),
                     onClick = { showRename = false }
                 )
                 GlassButton(
-                    text = "Save",
+                    text = stringResource(R.string.action_save),
                     enabled = renameText.isNotBlank(),
                     height = 46.dp,
                     modifier = Modifier.weight(1f),
@@ -2646,7 +2773,7 @@ private fun OnlineSearchTile(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Preview unavailable",
+                                text = stringResource(R.string.label_preview_unavailable),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = palette.textTertiary,
                                 textAlign = TextAlign.Center,
@@ -2659,7 +2786,9 @@ private fun OnlineSearchTile(
                 GlassIconButton(
                     onClick = onFavorite,
                     icon = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                    contentDescription = if (favorite) "Remove from Favorites" else "Favourite",
+                    contentDescription = stringResource(
+                        if (favorite) R.string.cd_remove_favorite else R.string.cd_save_favorite
+                    ),
                     size = 32.dp,
                     iconSize = 16.dp,
                     tintOverride = palette.imageBadgeFill,
@@ -2676,7 +2805,7 @@ private fun OnlineSearchTile(
                     GlassIconButton(
                         onClick = { menuExpanded = true },
                         icon = Icons.Outlined.MoreVert,
-                        contentDescription = "Image options",
+                        contentDescription = stringResource(R.string.cd_image_options),
                         size = 32.dp,
                         iconSize = 17.dp,
                         tintOverride = palette.imageBadgeFill,
@@ -2687,18 +2816,20 @@ private fun OnlineSearchTile(
                         onDismissRequest = { menuExpanded = false }
                     ) {
                         GlassDropdownMenuItem(
-                            text = if (favorite) "Remove from Favorites" else "Favourite",
+                            text = stringResource(
+                                if (favorite) R.string.label_remove_from_favourites else R.string.label_favourite
+                            ),
                             leadingIcon = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
                             onClick = { menuExpanded = false; onFavorite() }
                         )
                         GlassDropdownMenuItem(
-                            text = "Save to library",
+                            text = stringResource(R.string.label_save_to_library),
                             leadingIcon = Icons.Outlined.FileDownload,
                             enabled = !downloading,
                             onClick = { menuExpanded = false; onDownload() }
                         )
                         GlassDropdownMenuItem(
-                            text = "Use as wallpaper",
+                            text = stringResource(R.string.label_use_as_wallpaper),
                             leadingIcon = Icons.Outlined.Wallpaper,
                             enabled = !downloading,
                             onClick = { menuExpanded = false; onUseAsWallpaper() }
@@ -2738,7 +2869,7 @@ private fun OnlineSearchTile(
                         onClick = onDownload,
                         enabled = !downloading,
                         icon = Icons.Outlined.FileDownload,
-                        contentDescription = "Download wallpaper",
+                        contentDescription = stringResource(R.string.cd_download_wallpaper),
                         size = 38.dp,
                         iconSize = 18.dp,
                         shape = RoundedCornerShape(GlassRadii.Pill),
@@ -2746,7 +2877,7 @@ private fun OnlineSearchTile(
                         modifier = Modifier.weight(1f)
                     )
                     GlassButton(
-                        text = if (downloading) "…" else "Apply",
+                        text = if (downloading) "…" else stringResource(R.string.action_apply),
                         loading = downloading,
                         enabled = !downloading,
                         height = 38.dp,
@@ -2811,7 +2942,7 @@ private fun CatalogueTile(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                "Preview unavailable",
+                                stringResource(R.string.label_preview_unavailable),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = palette.textTertiary,
                                 textAlign = TextAlign.Center
@@ -2828,7 +2959,7 @@ private fun CatalogueTile(
                     GlassIconButton(
                         onClick = { menuExpanded = true },
                         icon = Icons.Outlined.MoreVert,
-                        contentDescription = "Image options",
+                        contentDescription = stringResource(R.string.cd_image_options),
                         size = 30.dp,
                         iconSize = 16.dp,
                         tintOverride = palette.imageBadgeFill,
@@ -2839,7 +2970,7 @@ private fun CatalogueTile(
                         onDismissRequest = { menuExpanded = false }
                     ) {
                         GlassDropdownMenuItem(
-                            text = "Save to library",
+                            text = stringResource(R.string.label_save_to_library),
                             leadingIcon = Icons.Outlined.FileDownload,
                             enabled = !downloading,
                             onClick = { menuExpanded = false; onDownload() }
@@ -2853,13 +2984,13 @@ private fun CatalogueTile(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(item.title, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
-                    GlassBadge(text = item.category)
+                    GlassBadge(text = ArkaLocaleManager.localizedCategory(context, item.category))
                     Text(item.creator, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
                     Text(item.license, style = MaterialTheme.typography.labelSmall, color = palette.textTertiary)
                 }
                 Spacer(Modifier.height(10.dp))
                 GlassButton(
-                    text = "Download",
+                    text = stringResource(R.string.action_download),
                     loading = downloading,
                     enabled = !downloading,
                     height = 40.dp,
@@ -2871,6 +3002,7 @@ private fun CatalogueTile(
 }
 
 private fun applyWallpaper(
+    context: Context,
     scope: kotlinx.coroutines.CoroutineScope,
     applier: StaticWallpaperApplier,
     wallpaper: StoredWallpaper,
@@ -2882,9 +3014,13 @@ private fun applyWallpaper(
         runCatching { applier.apply(wallpaper.file, destination) }
             .onSuccess {
                 onApplied()
-                snackbarHostState.showSnackbar("Wallpaper applied")
+                snackbarHostState.showSnackbar(context.getString(R.string.msg_wallpaper_applied))
             }
-            .onFailure { snackbarHostState.showSnackbar(it.message ?: "Couldn't apply wallpaper") }
+            .onFailure {
+                snackbarHostState.showSnackbar(
+                    it.message ?: context.getString(R.string.msg_wallpaper_apply_failed)
+                )
+            }
     }
 }
 

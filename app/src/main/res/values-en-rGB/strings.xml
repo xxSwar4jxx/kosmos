@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_media_description">Display your favourite photos or videos on your home screen</string>
+    <string name="cd_save_favorite">Save to Favourites</string>
+    <string name="cd_remove_favorite">Remove from Favourites</string>
+    <string name="cd_saved_favorite">Saved favourite</string>
+    <string name="filter_favorites">Favourites</string>
+    <string name="label_favourite">Favourite</string>
+    <string name="label_remove_from_favourites">Remove from Favourites</string>
+    <string name="home_empty_favorites">No favourites saved yet. Tap the heart on any wallpaper to pin it here.</string>
+    <string name="presets_empty_sub">Pin your favourite wallpapers here for quick switching and home-screen widget access.</string>
+    <string name="settings_wallpaper_behavior">Wallpaper behaviour</string>
+    <string name="settings_about_desc_2">Choose wallpapers from your gallery, explore online artwork, save favourites, and manage your own presets.</string>
+</resources>

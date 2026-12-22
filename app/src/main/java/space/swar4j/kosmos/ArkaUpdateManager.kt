@@ -59,7 +59,8 @@ object ArkaUpdateManager {
     }
 
     suspend fun downloadAndInstall(context: Context, update: ArkaUpdate) = withContext(Dispatchers.IO) {
-        if (!update.apkUrl.startsWith("https://github.com/")) throw IllegalStateException("The update download URL is not trusted.")
+        val localized = ArkaLocaleManager.wrapContext(context)
+        if (!update.apkUrl.startsWith("https://github.com/")) throw IllegalStateException(localized.getString(R.string.err_update_untrusted_url))
         if (android.os.Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
             withContext(Dispatchers.Main) {
                 val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
@@ -68,7 +69,7 @@ object ArkaUpdateManager {
                 }
                 context.startActivity(intent)
             }
-            throw IllegalStateException("Allow Arka to install updates, then tap Update app again.")
+            throw IllegalStateException(localized.getString(R.string.err_update_permission))
         }
         val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val request = DownloadManager.Request(Uri.parse(update.apkUrl))

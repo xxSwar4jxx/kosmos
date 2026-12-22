@@ -104,6 +104,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -1087,7 +1088,7 @@ fun GlassSearchField(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Close,
-                    contentDescription = "Clear",
+                    contentDescription = stringResource(R.string.action_clear),
                     tint = palette.textSecondary,
                     modifier = Modifier.size(14.dp)
                 )
@@ -1355,7 +1356,7 @@ fun GlassDialog(
                                 GlassIconButton(
                                     onClick = onDismissRequest,
                                     icon = Icons.Outlined.Close,
-                                    contentDescription = "Close",
+                                    contentDescription = stringResource(R.string.action_close),
                                     size = 34.dp,
                                     iconSize = 17.dp,
                                     tier = GlassTier.Thin

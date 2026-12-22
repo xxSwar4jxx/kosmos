@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -47,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -89,7 +89,6 @@ fun HomeHeroSpotlight(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
-            // Adaptive gradient scrim for crisp legibility over bright or dark artwork
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -120,7 +119,7 @@ fun HomeHeroSpotlight(
             )
             Image(
                 painter = painterResource(R.drawable.arka_logo),
-                contentDescription = "Arka",
+                contentDescription = stringResource(R.string.app_name),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(20.dp)
@@ -131,12 +130,12 @@ fun HomeHeroSpotlight(
             )
         }
 
-        // Top-left floating frosted status badge
         GlassBadge(
             text = if (wallpaper != null) {
-                if (wallpaper.isAnimated) "Live Spotlight" else "Featured"
+                if (wallpaper.isAnimated) stringResource(R.string.home_spotlight_live)
+                else stringResource(R.string.home_spotlight_featured)
             } else {
-                "Arka Studio"
+                stringResource(R.string.home_spotlight_studio)
             },
             containerColor = palette.imageBadgeFill,
             contentColor = palette.imageBadgeText,
@@ -149,7 +148,7 @@ fun HomeHeroSpotlight(
 
         if (totalSaved > 0 && wallpaper != null) {
             GlassBadge(
-                text = "$totalSaved saved",
+                text = stringResource(R.string.label_saved_count, totalSaved),
                 containerColor = palette.imageBadgeFill,
                 contentColor = Color.White.copy(alpha = 0.92f),
                 borderColor = palette.imageBadgeBorder,
@@ -159,7 +158,6 @@ fun HomeHeroSpotlight(
             )
         }
 
-        // Bottom content & floating liquid glass CTA
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -167,7 +165,7 @@ fun HomeHeroSpotlight(
                 .padding(horizontal = 18.dp, vertical = 16.dp)
         ) {
             Text(
-                text = wallpaper?.title ?: "Craft your screen",
+                text = wallpaper?.title ?: stringResource(R.string.home_hero_default_title),
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 color = Color.White,
                 maxLines = 1,
@@ -176,9 +174,10 @@ fun HomeHeroSpotlight(
             Spacer(Modifier.height(3.dp))
             Text(
                 text = if (wallpaper != null) {
-                    if (wallpaper.isAnimated) "Ready to preview as live wallpaper" else "Tap to inspect or apply instantly"
+                    if (wallpaper.isAnimated) stringResource(R.string.home_hero_live_subtitle)
+                    else stringResource(R.string.home_hero_static_subtitle)
                 } else {
-                    "Import photos, looping videos, or explore curated art"
+                    stringResource(R.string.home_hero_default_subtitle)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.80f),
@@ -192,14 +191,15 @@ fun HomeHeroSpotlight(
             ) {
                 if (wallpaper != null) {
                     GlassButton(
-                        text = if (wallpaper.isAnimated) "Preview" else "Apply",
+                        text = if (wallpaper.isAnimated) stringResource(R.string.action_preview)
+                        else stringResource(R.string.action_apply),
                         leadingIcon = Icons.Outlined.Wallpaper,
                         onClick = { onApply(wallpaper) },
                         height = 40.dp,
                         contentPadding = PaddingValues(horizontal = 16.dp)
                     )
                     GlassButton(
-                        text = "Details",
+                        text = stringResource(R.string.action_details),
                         onClick = { onPreview(wallpaper) },
                         primary = false,
                         height = 40.dp,
@@ -207,7 +207,7 @@ fun HomeHeroSpotlight(
                     )
                 } else {
                     GlassButton(
-                        text = "Explore Discover",
+                        text = stringResource(R.string.home_explore_discover),
                         leadingIcon = Icons.Outlined.AutoAwesome,
                         onClick = onExplore,
                         height = 42.dp,
@@ -327,7 +327,6 @@ fun MiniWallpaperTile(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
-                // Subtle top scrim so floating controls stay legible on bright wallpapers
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -351,7 +350,7 @@ fun MiniWallpaperTile(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Favorite,
-                            contentDescription = "Saved favorite",
+                            contentDescription = stringResource(R.string.cd_saved_favorite),
                             tint = Color(0xFFFF6B8A),
                             modifier = Modifier.size(16.dp)
                         )
@@ -359,7 +358,7 @@ fun MiniWallpaperTile(
                 }
                 if (wallpaper.isAnimated) {
                     GlassBadge(
-                        text = "Live",
+                        text = stringResource(R.string.label_live),
                         leadingIcon = Icons.Outlined.PlayCircle,
                         containerColor = palette.imageBadgeFill,
                         contentColor = Color.White,
@@ -377,7 +376,7 @@ fun MiniWallpaperTile(
                     GlassIconButton(
                         onClick = { menuExpanded = true },
                         icon = Icons.Outlined.MoreVert,
-                        contentDescription = "Wallpaper options",
+                        contentDescription = stringResource(R.string.cd_wallpaper_options),
                         size = 32.dp,
                         iconSize = 18.dp,
                         tintOverride = palette.imageBadgeFill,
@@ -388,35 +387,37 @@ fun MiniWallpaperTile(
                         onDismissRequest = { menuExpanded = false }
                     ) {
                         GlassDropdownMenuItem(
-                            text = "Open",
+                            text = stringResource(R.string.action_open),
                             leadingIcon = Icons.Outlined.OpenInFull,
                             onClick = { menuExpanded = false; onClick() }
                         )
                         GlassDropdownMenuItem(
-                            text = "Apply",
+                            text = stringResource(R.string.action_apply),
                             leadingIcon = Icons.Outlined.Wallpaper,
                             onClick = { menuExpanded = false; onApply() }
                         )
                         GlassDropdownMenuItem(
-                            text = "Save to Presets",
+                            text = stringResource(R.string.label_save_to_presets),
                             leadingIcon = Icons.Outlined.BookmarkAdd,
                             onClick = { menuExpanded = false; onSavePreset() }
                         )
                         GlassDropdownMenuItem(
-                            text = "Rename",
+                            text = stringResource(R.string.action_rename),
                             leadingIcon = Icons.Outlined.Edit,
                             enabled = !wallpaper.isPreset,
                             onClick = { renameText = wallpaper.title; menuExpanded = false; showRenameDialog = true }
                         )
                         GlassDropdownMenuItem(
-                            text = if (favourite) "Remove from Favourites" else "Favourite",
+                            text = stringResource(
+                                if (favourite) R.string.label_remove_from_favourites else R.string.label_favourite
+                            ),
                             leadingIcon = if (favourite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
                             onClick = { menuExpanded = false; onFavourite() }
                         )
                         if (!wallpaper.isPreset) {
                             GlassDivider(Modifier.padding(vertical = 4.dp))
                             GlassDropdownMenuItem(
-                                text = "Remove",
+                                text = stringResource(R.string.action_remove),
                                 leadingIcon = Icons.Outlined.DeleteOutline,
                                 destructive = true,
                                 onClick = { menuExpanded = false; onRemove() }
@@ -438,11 +439,13 @@ fun MiniWallpaperTile(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = when {
-                        wallpaper.isPreset -> "Preinstalled"
-                        wallpaper.isAnimated -> "Animated"
-                        else -> "Photo"
-                    },
+                    text = stringResource(
+                        when {
+                            wallpaper.isPreset -> R.string.label_preinstalled
+                            wallpaper.isAnimated -> R.string.label_animated
+                            else -> R.string.label_photo
+                        }
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = palette.textTertiary,
                     maxLines = 1
@@ -454,7 +457,7 @@ fun MiniWallpaperTile(
     if (showRenameDialog) {
         GlassDialog(onDismissRequest = { showRenameDialog = false }) {
             Text(
-                text = "Rename wallpaper",
+                text = stringResource(R.string.dialog_rename_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = palette.textPrimary,
                 modifier = Modifier.fillMaxWidth()
@@ -463,7 +466,7 @@ fun MiniWallpaperTile(
             GlassTextField(
                 value = renameText,
                 onValueChange = { renameText = it },
-                label = "Name"
+                label = stringResource(R.string.dialog_rename_label)
             )
             Spacer(Modifier.height(18.dp))
             Row(
@@ -471,14 +474,14 @@ fun MiniWallpaperTile(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 GlassButton(
-                    text = "Cancel",
+                    text = stringResource(R.string.action_cancel),
                     onClick = { showRenameDialog = false },
                     primary = false,
                     height = 46.dp,
                     modifier = Modifier.weight(1f)
                 )
                 GlassButton(
-                    text = "Save",
+                    text = stringResource(R.string.action_save),
                     onClick = {
                         val value = renameText.trim()
                         if (value.isNotEmpty()) onRename(value)
@@ -529,7 +532,7 @@ fun PresetTile(
                 )
                 if (wallpaper.isAnimated) {
                     GlassBadge(
-                        text = "Live",
+                        text = stringResource(R.string.label_live),
                         leadingIcon = Icons.Outlined.PlayCircle,
                         containerColor = palette.imageBadgeFill,
                         contentColor = Color.White,
@@ -547,7 +550,7 @@ fun PresetTile(
                     GlassIconButton(
                         onClick = { menuExpanded = true },
                         icon = Icons.Outlined.MoreVert,
-                        contentDescription = "Preset options",
+                        contentDescription = stringResource(R.string.cd_preset_options),
                         size = 32.dp,
                         iconSize = 18.dp,
                         tintOverride = palette.imageBadgeFill,
@@ -558,14 +561,14 @@ fun PresetTile(
                         onDismissRequest = { menuExpanded = false }
                     ) {
                         GlassDropdownMenuItem(
-                            text = "Apply",
+                            text = stringResource(R.string.action_apply),
                             leadingIcon = Icons.Outlined.Wallpaper,
                             onClick = { menuExpanded = false; onApply() }
                         )
                         if (!wallpaper.isPreset) {
                             GlassDivider(Modifier.padding(vertical = 4.dp))
                             GlassDropdownMenuItem(
-                                text = "Remove from Presets",
+                                text = stringResource(R.string.label_remove_from_presets),
                                 leadingIcon = Icons.Outlined.DeleteOutline,
                                 destructive = true,
                                 onClick = { menuExpanded = false; onRemove() }
@@ -593,19 +596,19 @@ fun PresetTile(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     GlassButton(
-                        text = "Apply",
+                        text = stringResource(R.string.action_apply),
                         onClick = onApply,
                         height = 38.dp,
                         contentPadding = PaddingValues(horizontal = 12.dp),
                         modifier = Modifier.weight(1f)
                     )
                     if (wallpaper.isPreset) {
-                        GlassBadge(text = "Built-in")
+                        GlassBadge(text = stringResource(R.string.label_built_in))
                     } else {
                         GlassIconButton(
                             onClick = onRemove,
                             icon = Icons.Outlined.DeleteOutline,
-                            contentDescription = "Remove from Presets",
+                            contentDescription = stringResource(R.string.label_remove_from_presets),
                             size = 38.dp,
                             iconSize = 18.dp,
                             iconTint = palette.danger,
