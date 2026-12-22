@@ -102,6 +102,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -109,6 +110,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -145,12 +147,14 @@ import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
 import coil.request.ImageRequest
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -258,12 +262,17 @@ private fun KosmosScreen(
     var processingDots by remember { mutableIntStateOf(0) }
     var showWhatsNew by remember { mutableStateOf(false) }
     var isCheckingUpdates by remember { mutableStateOf(false) }
-    var isDownloadingUpdate by remember { mutableStateOf(false) }
+    val updateState by ArkaUpdateManager.state.collectAsState()
+    val isDownloadingUpdate = updateState is UpdateLifecycleState.Downloading ||
+        updateState is UpdateLifecycleState.Verifying ||
+        updateState is UpdateLifecycleState.Installing
+    var activeUpdateJob by remember { mutableStateOf<Job?>(null) }
     var dismissedUpdateBuild by remember { mutableIntStateOf(-1) }
     var lastSuccessfulUpdateCheckAt by remember { mutableStateOf(0L) }
     var hasInternet by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
+        ArkaUpdateManager.reconcileStateOnResume(context)
         val versionPrefs = context.getSharedPreferences("arka_whats_new", Context.MODE_PRIVATE)
         val previousVersion = versionPrefs.getInt("last_seen_version_code", -1)
         val currentVersion = BuildConfig.VERSION_CODE
@@ -271,6 +280,12 @@ private fun KosmosScreen(
             showWhatsNew = true
         }
         versionPrefs.edit { putInt("last_seen_version_code", currentVersion) }
+    }
+
+    LaunchedEffect(updateState) {
+        if (updateState is UpdateLifecycleState.Succeeded) {
+            availableUpdate = null
+        }
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -297,7 +312,7 @@ private fun KosmosScreen(
     }
 
     suspend fun checkForArkaUpdates(showResult: Boolean): Boolean {
-        if (isCheckingUpdates) return false
+        if (isCheckingUpdates || isDownloadingUpdate) return false
         isCheckingUpdates = true
         try {
             val update = withContext(Dispatchers.IO) { ArkaUpdateManager.checkForUpdates(context) }
@@ -328,7 +343,7 @@ private fun KosmosScreen(
 
     suspend fun checkForArkaUpdatesIfDue() {
         val cooldownMillis = 15 * 60 * 1000L
-        if (!hasInternet || isCheckingUpdates ||
+        if (!hasInternet || isCheckingUpdates || isDownloadingUpdate ||
             System.currentTimeMillis() - lastSuccessfulUpdateCheckAt < cooldownMillis
         ) return
         checkForArkaUpdates(showResult = false)
@@ -345,6 +360,9 @@ private fun KosmosScreen(
 
     DisposableEffect(lifecycleOwner, hasInternet) {
         val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                ArkaUpdateManager.reconcileStateOnResume(context)
+            }
             if (event == Lifecycle.Event.ON_START && hasInternet) {
                 scope.launch { checkForArkaUpdatesIfDue() }
             }
@@ -1828,7 +1846,16 @@ private fun KosmosScreen(
             )
         }
 
-        if (isDownloadingUpdate) {
+        val showUpdateOverlay = updateState is UpdateLifecycleState.Downloading ||
+            updateState is UpdateLifecycleState.Verifying ||
+            updateState is UpdateLifecycleState.ReadyToInstall ||
+            updateState is UpdateLifecycleState.PermissionRequired ||
+            updateState is UpdateLifecycleState.Installing ||
+            updateState is UpdateLifecycleState.Succeeded ||
+            updateState is UpdateLifecycleState.Cancelled ||
+            (updateState is UpdateLifecycleState.Failed && (updateState as UpdateLifecycleState.Failed).stage != UpdateStage.CHECK)
+
+        if (showUpdateOverlay) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1844,24 +1871,373 @@ private fun KosmosScreen(
                 GlassSurface(
                     shape = RoundedCornerShape(GlassRadii.Dialog),
                     tier = GlassTier.Elevated,
-                    elevation = 28.dp
+                    elevation = 28.dp,
+                    modifier = Modifier
+                        .padding(horizontal = 24.dp)
+                        .fillMaxWidth()
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
-                        modifier = Modifier.padding(horizontal = 36.dp, vertical = 30.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 26.dp, vertical = 26.dp)
                     ) {
-                        CircularProgressIndicator(
-                            color = palette.accent,
-                            strokeWidth = 4.dp,
-                            modifier = Modifier.size(46.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.action_processing) + ".".repeat(processingDots),
-                            color = palette.textPrimary,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        when (val current = updateState) {
+                            is UpdateLifecycleState.Downloading -> {
+                                CircularProgressIndicator(
+                                    color = palette.accent,
+                                    strokeWidth = 4.dp,
+                                    modifier = Modifier.size(42.dp)
+                                )
+                                Text(
+                                    text = stringResource(
+                                        when {
+                                            current.isPending -> R.string.update_stage_waiting
+                                            current.isPaused -> R.string.update_stage_paused
+                                            else -> R.string.update_stage_downloading
+                                        }
+                                    ) + ".".repeat(processingDots),
+                                    color = palette.textPrimary,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center
+                                )
+                                if (current.progressPercent != null) {
+                                    LinearProgressIndicator(
+                                        progress = { current.progressPercent / 100f },
+                                        color = palette.accent,
+                                        trackColor = palette.glassThin,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                    )
+                                    val sizeLabel = if (current.totalBytes > 0L) {
+                                        "${ArkaUpdateLogic.formatBytes(current.bytesDownloaded)} / ${ArkaUpdateLogic.formatBytes(current.totalBytes)} (${current.progressPercent}%)"
+                                    } else {
+                                        "${current.progressPercent}%"
+                                    }
+                                    Text(
+                                        text = sizeLabel,
+                                        color = palette.textSecondary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        textAlign = TextAlign.Center
+                                    )
+                                } else {
+                                    LinearProgressIndicator(
+                                        color = palette.accent,
+                                        trackColor = palette.glassThin,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                    )
+                                    if (current.bytesDownloaded > 0L) {
+                                        Text(
+                                            text = ArkaUpdateLogic.formatBytes(current.bytesDownloaded),
+                                            color = palette.textSecondary,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                }
+                                GlassTextButton(
+                                    text = stringResource(R.string.action_cancel),
+                                    color = palette.textTertiary,
+                                    onClick = {
+                                        activeUpdateJob?.cancel()
+                                        ArkaUpdateManager.cancelActiveDownload(context)
+                                    }
+                                )
+                            }
+
+                            is UpdateLifecycleState.Verifying -> {
+                                CircularProgressIndicator(
+                                    color = palette.accent,
+                                    strokeWidth = 4.dp,
+                                    modifier = Modifier.size(42.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.update_stage_verifying) + ".".repeat(processingDots),
+                                    color = palette.textPrimary,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = stringResource(R.string.update_stage_verifying_sub),
+                                    color = palette.textSecondary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+
+                            is UpdateLifecycleState.ReadyToInstall -> {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = palette.accent,
+                                    modifier = Modifier.size(44.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.update_stage_ready),
+                                    color = palette.textPrimary,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (current.sha256Verified) R.string.update_stage_ready_verified_hash
+                                        else R.string.update_stage_ready_verified_apk,
+                                        ArkaUpdateLogic.formatBytes(current.verifiedSizeBytes)
+                                    ),
+                                    color = palette.textSecondary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    textAlign = TextAlign.Center
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    GlassButton(
+                                        text = stringResource(R.string.action_close),
+                                        primary = false,
+                                        onClick = { ArkaUpdateManager.dismissTransientState() },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    GlassButton(
+                                        text = stringResource(R.string.update_action_install_now),
+                                        onClick = {
+                                            activeUpdateJob = scope.launch {
+                                                ArkaUpdateManager.installVerifiedApk(
+                                                    context,
+                                                    current.update,
+                                                    File(current.apkPath)
+                                                )
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+
+                            is UpdateLifecycleState.PermissionRequired -> {
+                                Icon(
+                                    imageVector = Icons.Outlined.Shield,
+                                    contentDescription = null,
+                                    tint = palette.accent,
+                                    modifier = Modifier.size(44.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.update_stage_permission),
+                                    color = palette.textPrimary,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = stringResource(R.string.err_update_permission),
+                                    color = palette.textSecondary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    textAlign = TextAlign.Center
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    GlassButton(
+                                        text = stringResource(R.string.action_close),
+                                        primary = false,
+                                        onClick = { ArkaUpdateManager.dismissTransientState() },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    GlassButton(
+                                        text = stringResource(R.string.update_action_open_settings),
+                                        onClick = { ArkaUpdateManager.openInstallPermissionSettings(context) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+
+                            is UpdateLifecycleState.Installing -> {
+                                CircularProgressIndicator(
+                                    color = palette.accent,
+                                    strokeWidth = 4.dp,
+                                    modifier = Modifier.size(42.dp)
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (current.awaitingUserAction) R.string.update_stage_awaiting_installer
+                                        else R.string.update_stage_installing
+                                    ) + ".".repeat(processingDots),
+                                    color = palette.textPrimary,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = stringResource(R.string.update_stage_installing_sub),
+                                    color = palette.textSecondary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    textAlign = TextAlign.Center
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    GlassButton(
+                                        text = stringResource(R.string.action_close),
+                                        primary = false,
+                                        onClick = { ArkaUpdateManager.dismissTransientState() },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (current.confirmIntentAvailable) {
+                                        GlassButton(
+                                            text = stringResource(R.string.update_action_open_installer),
+                                            onClick = { ArkaUpdateManager.launchPendingConfirmIntent(context) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
+
+                            is UpdateLifecycleState.Succeeded -> {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = palette.accent,
+                                    modifier = Modifier.size(46.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.update_stage_succeeded),
+                                    color = palette.textPrimary,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = stringResource(R.string.update_stage_succeeded_sub, current.displayVersion, current.installedBuild),
+                                    color = palette.textSecondary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    textAlign = TextAlign.Center
+                                )
+                                GlassButton(
+                                    text = stringResource(R.string.action_done),
+                                    onClick = { ArkaUpdateManager.dismissTransientState() },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+
+                            is UpdateLifecycleState.Cancelled -> {
+                                Icon(
+                                    imageVector = Icons.Outlined.WarningAmber,
+                                    contentDescription = null,
+                                    tint = palette.accent,
+                                    modifier = Modifier.size(44.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.update_stage_cancelled),
+                                    color = palette.textPrimary,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = current.message ?: stringResource(R.string.update_stage_cancelled_sub),
+                                    color = palette.textSecondary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    textAlign = TextAlign.Center
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    GlassButton(
+                                        text = stringResource(R.string.action_close),
+                                        primary = false,
+                                        onClick = { ArkaUpdateManager.dismissTransientState() },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    GlassButton(
+                                        text = stringResource(R.string.update_action_retry),
+                                        onClick = {
+                                            val cached = current.apkPath?.let(::File)?.takeIf { it.isFile && it.length() > 0L }
+                                            activeUpdateJob = scope.launch {
+                                                if (cached != null) {
+                                                    ArkaUpdateManager.installVerifiedApk(context, current.update, cached)
+                                                } else {
+                                                    ArkaUpdateManager.downloadAndInstall(context, current.update)
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+
+                            is UpdateLifecycleState.Failed -> {
+                                Icon(
+                                    imageVector = Icons.Outlined.WarningAmber,
+                                    contentDescription = null,
+                                    tint = palette.danger,
+                                    modifier = Modifier.size(44.dp)
+                                )
+                                Text(
+                                    text = stringResource(
+                                        when (current.stage) {
+                                            UpdateStage.DOWNLOAD -> R.string.update_failed_download
+                                            UpdateStage.VERIFY -> R.string.update_failed_verify
+                                            UpdateStage.INSTALL -> R.string.update_failed_install
+                                            UpdateStage.PERMISSION -> R.string.update_stage_permission
+                                            UpdateStage.CHECK -> R.string.msg_update_check_failed
+                                        }
+                                    ),
+                                    color = palette.danger,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = current.message,
+                                    color = palette.textSecondary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    textAlign = TextAlign.Center
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    GlassButton(
+                                        text = stringResource(R.string.action_close),
+                                        primary = false,
+                                        onClick = { ArkaUpdateManager.dismissTransientState() },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    val targetUpdate = current.update
+                                    if (current.retryable && targetUpdate != null) {
+                                        GlassButton(
+                                            text = stringResource(R.string.update_action_retry),
+                                            onClick = {
+                                                val cached = if (current.stage == UpdateStage.INSTALL) {
+                                                    current.apkPath?.let(::File)?.takeIf { it.isFile && it.length() > 0L }
+                                                } else null
+                                                activeUpdateJob = scope.launch {
+                                                    if (cached != null) {
+                                                        ArkaUpdateManager.installVerifiedApk(context, targetUpdate, cached)
+                                                    } else {
+                                                        ArkaUpdateManager.downloadAndInstall(context, targetUpdate)
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
+
+                            else -> Unit
+                        }
                     }
                 }
             }
@@ -2180,17 +2556,8 @@ private fun KosmosScreen(
 
     fun startUpdateDownload(update: ArkaUpdate) {
         if (isDownloadingUpdate) return
-        isDownloadingUpdate = true
-        scope.launch {
-            try {
-                ArkaUpdateManager.downloadAndInstall(context, update)
-            } catch (error: Exception) {
-                snackbarHostState.showSnackbar(
-                    error.message ?: latestResources.getString(R.string.msg_update_download_failed)
-                )
-            } finally {
-                isDownloadingUpdate = false
-            }
+        activeUpdateJob = scope.launch {
+            ArkaUpdateManager.downloadAndInstall(context, update)
         }
     }
 
@@ -2222,25 +2589,24 @@ private fun KosmosScreen(
                 color = palette.textSecondary,
                 textAlign = TextAlign.Center
             )
-            if (update.releaseNotes.isNotBlank()) {
-                Spacer(Modifier.height(12.dp))
-                GlassSurface(
+            val displayNotes = ArkaUpdateLogic.normalizeReleaseNotes(update.releaseNotes)
+            Spacer(Modifier.height(12.dp))
+            GlassSurface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 140.dp),
+                shape = RoundedCornerShape(18.dp),
+                tier = GlassTier.UltraThin,
+                elevation = 0.dp
+            ) {
+                Text(
+                    text = displayNotes.ifBlank { stringResource(R.string.dialog_update_no_notes) },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (displayNotes.isBlank()) palette.textTertiary else palette.textSecondary,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 140.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    tier = GlassTier.UltraThin,
-                    elevation = 0.dp
-                ) {
-                    Text(
-                        text = update.releaseNotes,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.textSecondary,
-                        modifier = Modifier
-                            .verticalScroll(rememberScrollState())
-                            .padding(14.dp)
-                    )
-                }
+                        .verticalScroll(rememberScrollState())
+                        .padding(14.dp)
+                )
             }
             Spacer(Modifier.height(18.dp))
             Row(

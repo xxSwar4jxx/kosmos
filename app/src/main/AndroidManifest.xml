@@ -44,6 +44,7 @@
         <activity android:name=".MediaWidgetManageActivity" android:exported="false" />
         <activity android:name=".MediaWidgetViewerActivity" android:exported="false" />
         <service android:name=".MediaWidgetPlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <receiver android:name=".ArkaUpdateInstallReceiver" android:exported="false" />
 
         <service
             android:name=".KosmosLiveWallpaperService"
