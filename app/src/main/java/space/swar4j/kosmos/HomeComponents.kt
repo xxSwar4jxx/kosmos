@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
@@ -29,7 +29,6 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Wallpaper
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -69,13 +68,13 @@ fun HomeHeroSpotlight(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(238.dp)
-            .glassPressScale(interactionSource, pressedScale = 0.98f)
+            .height(268.dp)
+            .glassPressScale(interactionSource, pressedScale = 0.985f)
             .liquidGlass(
                 shape = shape,
                 tier = GlassTier.Regular,
-                elevation = 14.dp,
-                borderAlphaMultiplier = 1.15f
+                elevation = 4.dp,
+                borderAlphaMultiplier = 1.2f
             )
             .clickable(
                 interactionSource = interactionSource,
@@ -96,10 +95,10 @@ fun HomeHeroSpotlight(
                     .background(
                         Brush.verticalGradient(
                             colorStops = arrayOf(
-                                0.0f to Color.Black.copy(alpha = 0.14f),
-                                0.42f to Color.Black.copy(alpha = 0.18f),
-                                0.72f to Color.Black.copy(alpha = 0.62f),
-                                1.0f to Color.Black.copy(alpha = 0.86f)
+                                0.0f to Color.Black.copy(alpha = 0.08f),
+                                0.48f to Color.Black.copy(alpha = 0.12f),
+                                0.78f to Color.Black.copy(alpha = 0.58f),
+                                1.0f to Color.Black.copy(alpha = 0.82f)
                             )
                         )
                     )
@@ -109,11 +108,10 @@ fun HomeHeroSpotlight(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
-                        Brush.linearGradient(
+                        Brush.verticalGradient(
                             colors = listOf(
-                                palette.accent.copy(alpha = if (palette.isDark) 0.42f else 0.30f),
-                                palette.accentSecondary.copy(alpha = if (palette.isDark) 0.34f else 0.25f),
-                                if (palette.isDark) Color(0xFF14111E) else Color(0xFF282B3A)
+                                palette.backdropBase.first(),
+                                palette.backdropBase.getOrElse(1) { palette.backdropBase.first() }
                             )
                         )
                     )
@@ -122,12 +120,11 @@ fun HomeHeroSpotlight(
                 painter = painterResource(R.drawable.arka_logo),
                 contentDescription = stringResource(R.string.app_name),
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(20.dp)
-                    .size(92.dp)
-                    .clip(RoundedCornerShape(24.dp)),
+                    .align(Alignment.Center)
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(16.dp)),
                 contentScale = ContentScale.Crop,
-                alpha = 0.92f
+                alpha = 0.88f
             )
         }
 
@@ -141,10 +138,10 @@ fun HomeHeroSpotlight(
             containerColor = palette.imageBadgeFill,
             contentColor = palette.imageBadgeText,
             borderColor = palette.imageBadgeBorder,
-            leadingIcon = if (wallpaper?.isAnimated == true) Icons.Outlined.PlayCircle else Icons.Rounded.AutoAwesome,
+            leadingIcon = if (wallpaper?.isAnimated == true) Icons.Outlined.PlayCircle else null,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(14.dp)
+                .padding(12.dp)
         )
 
         if (totalSaved > 0 && wallpaper != null) {
@@ -155,7 +152,7 @@ fun HomeHeroSpotlight(
                 borderColor = palette.imageBadgeBorder,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(14.dp)
+                    .padding(12.dp)
             )
         }
 
@@ -163,11 +160,11 @@ fun HomeHeroSpotlight(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             Text(
                 text = wallpaper?.title ?: stringResource(R.string.home_hero_default_title),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.headlineSmall,
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -181,7 +178,7 @@ fun HomeHeroSpotlight(
                     stringResource(R.string.home_hero_default_subtitle)
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.80f),
+                color = Color.White.copy(alpha = 0.82f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -196,23 +193,22 @@ fun HomeHeroSpotlight(
                         else stringResource(R.string.action_apply),
                         leadingIcon = Icons.Outlined.Wallpaper,
                         onClick = { onApply(wallpaper) },
-                        height = 40.dp,
-                        contentPadding = PaddingValues(horizontal = 16.dp)
+                        height = 38.dp,
+                        contentPadding = PaddingValues(horizontal = 14.dp)
                     )
                     GlassButton(
                         text = stringResource(R.string.action_details),
                         onClick = { onPreview(wallpaper) },
                         primary = false,
-                        height = 40.dp,
-                        contentPadding = PaddingValues(horizontal = 14.dp)
+                        height = 38.dp,
+                        contentPadding = PaddingValues(horizontal = 12.dp)
                     )
                 } else {
                     GlassButton(
                         text = stringResource(R.string.home_explore_discover),
-                        leadingIcon = Icons.Outlined.AutoAwesome,
                         onClick = onExplore,
-                        height = 42.dp,
-                        contentPadding = PaddingValues(horizontal = 18.dp)
+                        height = 38.dp,
+                        contentPadding = PaddingValues(horizontal = 16.dp)
                     )
                 }
             }
@@ -230,56 +226,48 @@ fun HomeActionCard(
     onClick: () -> Unit
 ) {
     val palette = LocalGlassPalette.current
-    GlassCard(
-        modifier = modifier.height(118.dp),
-        shape = RoundedCornerShape(GlassRadii.Tile),
-        tier = GlassTier.Thin,
-        enabled = enabled,
-        onClick = onClick
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(
+        modifier = modifier
+            .height(52.dp)
+            .glassPressScale(interactionSource, pressedScale = 0.97f)
+            .liquidGlass(
+                shape = RoundedCornerShape(GlassRadii.Control),
+                tier = GlassTier.Thin,
+                elevation = 1.dp
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LiquidGlassPressIndication(if (palette.isDark) Color.White else palette.accent),
+                enabled = enabled,
+                onClick = onClick
+            )
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.Start
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .liquidGlass(
-                        shape = CircleShape,
-                        tier = GlassTier.Regular,
-                        tintOverride = palette.accent.copy(alpha = if (palette.isDark) 0.22f else 0.16f),
-                        elevation = 0.dp,
-                        borderAlphaMultiplier = 0.85f
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (enabled) palette.accent else palette.textTertiary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Column {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (enabled) palette.accent else palette.textTertiary,
+            modifier = Modifier.size(18.dp)
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (enabled) palette.textPrimary else palette.textTertiary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!subtitle.isNullOrBlank()) {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (enabled) palette.textPrimary else palette.textTertiary,
-                    maxLines = 2,
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.textTertiary,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (!subtitle.isNullOrBlank()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.textTertiary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
         }
     }
@@ -381,131 +369,121 @@ fun MiniWallpaperTile(
     var renameText by remember(wallpaper.file.name) { mutableStateOf(wallpaper.title) }
     val interactionSource = remember { MutableInteractionSource() }
 
-    GlassCard(
-        modifier = modifier,
-        shape = RoundedCornerShape(GlassRadii.Tile),
-        tier = GlassTier.Thin
-    ) {
-        Column {
+    Column(modifier = modifier) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(if (maxWidth > 220.dp) 1.12f else 0.78f)
+                .clip(RoundedCornerShape(GlassRadii.Tile))
+                .glassPressScale(interactionSource, pressedScale = 0.975f)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LiquidGlassPressIndication(Color.White),
+                    onClick = onClick
+                )
+        ) {
+            AsyncImage(
+                model = wallpaper.thumbnail,
+                contentDescription = wallpaper.title,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(0.95f)
-                    .padding(6.dp)
-                    .clip(RoundedCornerShape(GlassRadii.InnerMedia))
-                    .glassPressScale(interactionSource, pressedScale = 0.97f)
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = LiquidGlassPressIndication(Color.White),
-                        onClick = onClick
+                    .height(48.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Black.copy(alpha = 0.32f), Color.Transparent)
+                        )
                     )
-            ) {
-                AsyncImage(
-                    model = wallpaper.thumbnail,
-                    contentDescription = wallpaper.title,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
+            )
+            if (favourite) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(Color.Black.copy(alpha = 0.36f), Color.Transparent)
-                            )
-                        )
-                )
-                if (favourite) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(8.dp)
-                            .size(30.dp)
-                            .clip(CircleShape)
-                            .background(palette.imageBadgeFill)
-                            .clickable(onClick = onFavourite),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Favorite,
-                            contentDescription = stringResource(R.string.cd_saved_favorite),
-                            tint = Color(0xFFFF6B8A),
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-                if (wallpaper.isAnimated) {
-                    GlassBadge(
-                        text = stringResource(R.string.label_live),
-                        leadingIcon = Icons.Outlined.PlayCircle,
-                        containerColor = palette.imageBadgeFill,
-                        contentColor = Color.White,
-                        borderColor = palette.imageBadgeBorder,
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(8.dp)
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(6.dp)
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(palette.imageBadgeFill)
+                        .clickable(onClick = onFavourite),
+                    contentAlignment = Alignment.Center
                 ) {
-                    GlassIconButton(
-                        onClick = { menuExpanded = true },
-                        icon = Icons.Outlined.MoreVert,
-                        contentDescription = stringResource(R.string.cd_wallpaper_options),
-                        size = 32.dp,
-                        iconSize = 18.dp,
-                        tintOverride = palette.imageBadgeFill,
-                        iconTint = Color.White
+                    Icon(
+                        imageVector = Icons.Rounded.Favorite,
+                        contentDescription = stringResource(R.string.cd_saved_favorite),
+                        tint = Color(0xFFE8788C),
+                        modifier = Modifier.size(15.dp)
                     )
-                    GlassDropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
-                    ) {
-                        StoredWallpaperOverflowMenuItems(
-                            wallpaper = wallpaper,
-                            favorite = favourite,
-                            onDismiss = { menuExpanded = false },
-                            onOpen = onClick,
-                            onApply = onApply,
-                            onSaveToGallery = onSaveToGallery,
-                            onSavePreset = onSavePreset,
-                            onRenameClick = { renameText = wallpaper.title; showRenameDialog = true },
-                            onFavorite = onFavourite,
-                            onRemove = onRemove
-                        )
-                    }
                 }
             }
-            Column(
+            if (wallpaper.isAnimated) {
+                GlassBadge(
+                    text = stringResource(R.string.label_live),
+                    leadingIcon = Icons.Outlined.PlayCircle,
+                    containerColor = palette.imageBadgeFill,
+                    contentColor = Color.White,
+                    borderColor = palette.imageBadgeBorder,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(8.dp)
+                )
+            }
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 11.dp)
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
             ) {
-                Text(
-                    text = wallpaper.title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = palette.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                GlassIconButton(
+                    onClick = { menuExpanded = true },
+                    icon = Icons.Outlined.MoreVert,
+                    contentDescription = stringResource(R.string.cd_wallpaper_options),
+                    size = 30.dp,
+                    iconSize = 17.dp,
+                    tintOverride = palette.imageBadgeFill,
+                    iconTint = Color.White
                 )
-                Text(
-                    text = stringResource(
-                        when {
-                            wallpaper.isPreset -> R.string.label_preinstalled
-                            wallpaper.isAnimated -> R.string.label_animated
-                            else -> R.string.label_photo
-                        }
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.textTertiary,
-                    maxLines = 1
-                )
+                GlassDropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false }
+                ) {
+                    StoredWallpaperOverflowMenuItems(
+                        wallpaper = wallpaper,
+                        favorite = favourite,
+                        onDismiss = { menuExpanded = false },
+                        onOpen = onClick,
+                        onApply = onApply,
+                        onSaveToGallery = onSaveToGallery,
+                        onSavePreset = onSavePreset,
+                        onRenameClick = { renameText = wallpaper.title; showRenameDialog = true },
+                        onFavorite = onFavourite,
+                        onRemove = onRemove
+                    )
+                }
             }
         }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = wallpaper.title,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = palette.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = stringResource(
+                when {
+                    wallpaper.isPreset -> R.string.label_preinstalled
+                    wallpaper.isAnimated -> R.string.label_animated
+                    else -> R.string.label_photo
+                }
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.textTertiary,
+            maxLines = 1
+        )
     }
 
     if (showRenameDialog) {
@@ -531,7 +509,7 @@ fun MiniWallpaperTile(
                     text = stringResource(R.string.action_cancel),
                     onClick = { showRenameDialog = false },
                     primary = false,
-                    height = 46.dp,
+                    height = 44.dp,
                     modifier = Modifier.weight(1f)
                 )
                 GlassButton(
@@ -542,7 +520,7 @@ fun MiniWallpaperTile(
                         showRenameDialog = false
                     },
                     enabled = renameText.trim().isNotEmpty(),
-                    height = 46.dp,
+                    height = 44.dp,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -561,121 +539,111 @@ fun PresetTile(
     var menuExpanded by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
 
-    GlassCard(
-        shape = RoundedCornerShape(GlassRadii.Tile),
-        tier = GlassTier.Thin
-    ) {
-        Column {
+    Column {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.72f)
+                .clip(RoundedCornerShape(GlassRadii.Tile))
+                .glassPressScale(interactionSource, pressedScale = 0.975f)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LiquidGlassPressIndication(Color.White),
+                    onClick = onApply
+                )
+        ) {
+            AsyncImage(
+                model = wallpaper.thumbnail,
+                contentDescription = wallpaper.title,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+            if (wallpaper.isAnimated) {
+                GlassBadge(
+                    text = stringResource(R.string.label_live),
+                    leadingIcon = Icons.Outlined.PlayCircle,
+                    containerColor = palette.imageBadgeFill,
+                    contentColor = Color.White,
+                    borderColor = palette.imageBadgeBorder,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                )
+            }
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(0.78f)
+                    .align(Alignment.TopEnd)
                     .padding(6.dp)
-                    .clip(RoundedCornerShape(GlassRadii.InnerMedia))
-                    .glassPressScale(interactionSource, pressedScale = 0.97f)
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = LiquidGlassPressIndication(Color.White),
-                        onClick = onApply
-                    )
             ) {
-                AsyncImage(
-                    model = wallpaper.thumbnail,
-                    contentDescription = wallpaper.title,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+                GlassIconButton(
+                    onClick = { menuExpanded = true },
+                    icon = Icons.Outlined.MoreVert,
+                    contentDescription = stringResource(R.string.cd_preset_options),
+                    size = 30.dp,
+                    iconSize = 17.dp,
+                    tintOverride = palette.imageBadgeFill,
+                    iconTint = Color.White
                 )
-                if (wallpaper.isAnimated) {
-                    GlassBadge(
-                        text = stringResource(R.string.label_live),
-                        leadingIcon = Icons.Outlined.PlayCircle,
-                        containerColor = palette.imageBadgeFill,
-                        contentColor = Color.White,
-                        borderColor = palette.imageBadgeBorder,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(8.dp)
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(6.dp)
+                GlassDropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false }
                 ) {
-                    GlassIconButton(
-                        onClick = { menuExpanded = true },
-                        icon = Icons.Outlined.MoreVert,
-                        contentDescription = stringResource(R.string.cd_preset_options),
-                        size = 32.dp,
-                        iconSize = 18.dp,
-                        tintOverride = palette.imageBadgeFill,
-                        iconTint = Color.White
+                    GlassDropdownMenuItem(
+                        text = stringResource(R.string.action_apply),
+                        leadingIcon = Icons.Outlined.Wallpaper,
+                        onClick = { menuExpanded = false; onApply() }
                     )
-                    GlassDropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
-                    ) {
+                    SaveToGalleryMenuItem(
+                        enabled = GalleryExportLogic.mimeTypeForExtension(wallpaper.file.extension) != null,
+                        onDismiss = { menuExpanded = false },
+                        onSaveToGallery = onSaveToGallery
+                    )
+                    if (!wallpaper.isPreset) {
+                        GlassDivider(Modifier.padding(vertical = 4.dp))
                         GlassDropdownMenuItem(
-                            text = stringResource(R.string.action_apply),
-                            leadingIcon = Icons.Outlined.Wallpaper,
-                            onClick = { menuExpanded = false; onApply() }
+                            text = stringResource(R.string.label_remove_from_presets),
+                            leadingIcon = Icons.Outlined.DeleteOutline,
+                            destructive = true,
+                            onClick = { menuExpanded = false; onRemove() }
                         )
-                        SaveToGalleryMenuItem(
-                            enabled = GalleryExportLogic.mimeTypeForExtension(wallpaper.file.extension) != null,
-                            onDismiss = { menuExpanded = false },
-                            onSaveToGallery = onSaveToGallery
-                        )
-                        if (!wallpaper.isPreset) {
-                            GlassDivider(Modifier.padding(vertical = 4.dp))
-                            GlassDropdownMenuItem(
-                                text = stringResource(R.string.label_remove_from_presets),
-                                leadingIcon = Icons.Outlined.DeleteOutline,
-                                destructive = true,
-                                onClick = { menuExpanded = false; onRemove() }
-                            )
-                        }
                     }
                 }
             }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 10.dp)
-            ) {
-                Text(
-                    text = wallpaper.title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = palette.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = wallpaper.title,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = palette.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            GlassButton(
+                text = stringResource(R.string.action_apply),
+                onClick = onApply,
+                height = 36.dp,
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                modifier = Modifier.weight(1f)
+            )
+            if (wallpaper.isPreset) {
+                GlassBadge(text = stringResource(R.string.label_built_in))
+            } else {
+                GlassIconButton(
+                    onClick = onRemove,
+                    icon = Icons.Outlined.DeleteOutline,
+                    contentDescription = stringResource(R.string.label_remove_from_presets),
+                    size = 36.dp,
+                    iconSize = 18.dp,
+                    iconTint = palette.danger,
+                    tintOverride = palette.dangerContainer,
+                    shape = RoundedCornerShape(GlassRadii.Control)
                 )
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    GlassButton(
-                        text = stringResource(R.string.action_apply),
-                        onClick = onApply,
-                        height = 38.dp,
-                        contentPadding = PaddingValues(horizontal = 12.dp),
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (wallpaper.isPreset) {
-                        GlassBadge(text = stringResource(R.string.label_built_in))
-                    } else {
-                        GlassIconButton(
-                            onClick = onRemove,
-                            icon = Icons.Outlined.DeleteOutline,
-                            contentDescription = stringResource(R.string.label_remove_from_presets),
-                            size = 38.dp,
-                            iconSize = 18.dp,
-                            iconTint = palette.danger,
-                            tintOverride = palette.dangerContainer
-                        )
-                    }
-                }
             }
         }
     }

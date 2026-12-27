@@ -64,7 +64,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Check
@@ -96,7 +95,6 @@ import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Collections
@@ -855,7 +853,7 @@ private fun KosmosScreen(
     }
 
     val showFloatingNav = !showSearchScreen && tab in setOf("Home", "Library", "Applied", "Discover", "Presets")
-    val navBottomClearance = if (showFloatingNav) 104.dp else 28.dp
+    val navBottomClearance = if (showFloatingNav) 16.dp else 28.dp
 
     val handleFavorite: (StoredWallpaper) -> Unit = { wallpaper ->
         metadata.setFavorite(wallpaper.file.name, !metadata.isFavorite(wallpaper.file.name))
@@ -903,6 +901,15 @@ private fun KosmosScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .then(
+                    if (showFloatingNav) {
+                        Modifier
+                            .navigationBarsPadding()
+                            .padding(bottom = GlassNavMetrics.ReservedHeight)
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             Box(
                 modifier = Modifier
@@ -953,9 +960,9 @@ private fun KosmosScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .liquidGlass(
-                                    shape = RoundedCornerShape(GlassRadii.Pill),
+                                    shape = RoundedCornerShape(GlassRadii.Bar),
                                     tier = GlassTier.Thin,
-                                    elevation = 8.dp
+                                    elevation = 3.dp
                                 )
                                 .padding(horizontal = 8.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -1001,10 +1008,10 @@ private fun KosmosScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .liquidGlass(
-                                    shape = RoundedCornerShape(GlassRadii.Pill),
-                                    tier = GlassTier.Thin,
-                                    elevation = 10.dp,
-                                    borderAlphaMultiplier = 1.05f
+                                    shape = RoundedCornerShape(GlassRadii.Bar),
+                                    tier = GlassTier.Chrome,
+                                    elevation = 4.dp,
+                                    borderAlphaMultiplier = 1.12f
                                 )
                                 .padding(start = 10.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -1025,10 +1032,7 @@ private fun KosmosScreen(
                                 ) {
                                     Text(
                                         text = stringResource(R.string.app_name),
-                                        style = MaterialTheme.typography.titleLarge.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = (-0.3).sp
-                                        ),
+                                        style = MaterialTheme.typography.titleLarge,
                                         color = palette.textPrimary
                                     )
                                     if (availableUpdate != null) {
@@ -1493,7 +1497,7 @@ private fun KosmosScreen(
                                 )
                             }
                             item {
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     HomeActionCard(
                                         title = stringResource(R.string.home_action_gallery),
                                         subtitle = stringResource(R.string.home_action_gallery_sub),
@@ -1537,31 +1541,12 @@ private fun KosmosScreen(
                                 Spacer(Modifier.height(10.dp))
                                 val topFavorites = favorites.take(2)
                                 if (topFavorites.isEmpty()) {
-                                    GlassSurface(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(GlassRadii.Card),
-                                        tier = GlassTier.UltraThin
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 18.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.FavoriteBorder,
-                                                contentDescription = null,
-                                                tint = palette.accent,
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                            Text(
-                                                text = stringResource(R.string.home_empty_favorites),
-                                                color = palette.textSecondary,
-                                                style = MaterialTheme.typography.bodyMedium
-                                            )
-                                        }
-                                    }
+                                    Text(
+                                        text = stringResource(R.string.home_empty_favorites),
+                                        color = palette.textSecondary,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(vertical = 4.dp)
+                                    )
                                 } else {
                                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                         topFavorites.forEach { wallpaper ->
@@ -1596,42 +1581,28 @@ private fun KosmosScreen(
                                 Spacer(Modifier.height(10.dp))
                                 val topRecent = recent.take(2)
                                 if (topRecent.isEmpty()) {
-                                    GlassSurface(
+                                    Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(GlassRadii.Card),
-                                        tier = GlassTier.UltraThin
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 18.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.PhotoLibrary,
-                                                contentDescription = null,
-                                                tint = palette.accent,
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                            Text(
-                                                text = stringResource(R.string.home_empty_recent),
-                                                color = palette.textSecondary,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            GlassButton(
-                                                text = stringResource(R.string.action_import),
-                                                height = 38.dp,
-                                                enabled = !isImporting,
-                                                contentPadding = PaddingValues(horizontal = 14.dp),
-                                                onClick = {
-                                                    galleryLauncher.launch(
-                                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
-                                                    )
-                                                }
-                                            )
-                                        }
+                                        Text(
+                                            text = stringResource(R.string.home_empty_recent),
+                                            color = palette.textSecondary,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        GlassButton(
+                                            text = stringResource(R.string.action_import),
+                                            height = 36.dp,
+                                            enabled = !isImporting,
+                                            contentPadding = PaddingValues(horizontal = 14.dp),
+                                            onClick = {
+                                                galleryLauncher.launch(
+                                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
+                                                )
+                                            }
+                                        )
                                     }
                                 } else {
                                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -2235,7 +2206,7 @@ private fun KosmosScreen(
                 GlassSurface(
                     shape = RoundedCornerShape(GlassRadii.Dialog),
                     tier = GlassTier.Elevated,
-                    elevation = 28.dp,
+                    elevation = 12.dp,
                     modifier = Modifier
                         .padding(horizontal = 24.dp)
                         .fillMaxWidth()
@@ -2939,7 +2910,7 @@ private fun KosmosScreen(
                 Box {
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(GlassRadii.Pill))
+                            .clip(RoundedCornerShape(GlassRadii.Control))
                             .background(palette.glassThin)
                             .clickable { showCategoryMenu = true }
                             .padding(horizontal = 12.dp, vertical = 7.dp),
@@ -3169,7 +3140,7 @@ private fun KosmosScreen(
         GlassDialog(onDismissRequest = { showWhatsNew = false }) {
             GlassBadge(
                 text = "v${BuildConfig.VERSION_NAME}",
-                leadingIcon = Icons.Rounded.AutoAwesome,
+                leadingIcon = Icons.Outlined.Wallpaper,
                 containerColor = palette.accent.copy(alpha = 0.22f),
                 contentColor = palette.accent,
                 borderColor = palette.accent.copy(alpha = 0.45f)
@@ -3383,8 +3354,7 @@ private fun WallpaperTile(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(0.78f)
-                    .padding(6.dp)
-                    .clip(RoundedCornerShape(GlassRadii.InnerMedia))
+                    .clip(RoundedCornerShape(topStart = GlassRadii.Tile, topEnd = GlassRadii.Tile))
                     .glassPressScale(interactionSource, pressedScale = 0.97f)
                     .clickable(
                         interactionSource = interactionSource,
@@ -3411,7 +3381,7 @@ private fun WallpaperTile(
                 if (wallpaper.isAnimated || wallpaper.isPreset) {
                     GlassBadge(
                         text = stringResource(if (wallpaper.isAnimated) R.string.label_live else R.string.label_built_in),
-                        leadingIcon = if (wallpaper.isAnimated) Icons.Outlined.PlayCircle else Icons.Outlined.AutoAwesome,
+                        leadingIcon = if (wallpaper.isAnimated) Icons.Outlined.PlayCircle else null,
                         containerColor = palette.imageBadgeFill,
                         contentColor = Color.White,
                         borderColor = palette.imageBadgeBorder,
@@ -3438,7 +3408,7 @@ private fun WallpaperTile(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 6.dp, top = 2.dp, bottom = 9.dp),
+                    .padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -3558,12 +3528,12 @@ private fun OnlineSearchTile(
         shape = RoundedCornerShape(GlassRadii.Tile),
         tier = GlassTier.Thin
     ) {
-        Column(Modifier.padding(7.dp)) {
+        Column {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(0.82f)
-                    .clip(RoundedCornerShape(GlassRadii.InnerMedia))
+                    .clip(RoundedCornerShape(topStart = GlassRadii.Tile, topEnd = GlassRadii.Tile))
             ) {
                 SubcomposeAsyncImage(
                     model = imageRequest,
@@ -3654,7 +3624,7 @@ private fun OnlineSearchTile(
                     }
                 }
             }
-            Column(Modifier.padding(horizontal = 5.dp, vertical = 8.dp)) {
+            Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
                 Text(
                     text = result.title,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -3689,7 +3659,7 @@ private fun OnlineSearchTile(
                         contentDescription = stringResource(R.string.cd_download_wallpaper),
                         size = 38.dp,
                         iconSize = 18.dp,
-                        shape = RoundedCornerShape(GlassRadii.Pill),
+                        shape = RoundedCornerShape(GlassRadii.Control),
                         tier = GlassTier.Regular,
                         modifier = Modifier.weight(1f)
                     )
@@ -3869,27 +3839,19 @@ private fun SettingsGroup(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (icon != null) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(palette.accent.copy(alpha = if (palette.isDark) 0.18f else 0.12f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = palette.accent,
-                            modifier = Modifier.size(17.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = palette.accent,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleMedium,
                     color = palette.textPrimary
                 )
             }
@@ -3922,7 +3884,7 @@ private fun SettingsDropdown(
         Box {
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(GlassRadii.Pill))
+                    .clip(RoundedCornerShape(GlassRadii.Control))
                     .background(palette.glassRegular)
                     .clickable { expanded = true }
                     .padding(horizontal = 14.dp, vertical = 8.dp),

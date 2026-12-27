@@ -138,7 +138,7 @@ class MediaWidgetManageActivity : ComponentActivity() {
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .liquidGlass(
-                                            shape = RoundedCornerShape(GlassRadii.Pill),
+                                            shape = RoundedCornerShape(GlassRadii.Bar),
                                             tier = GlassTier.Thin,
                                             elevation = 8.dp
                                         )
@@ -312,7 +312,7 @@ class MediaWidgetManageActivity : ComponentActivity() {
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = palette.textPrimary,
                                                     modifier = Modifier
-                                                        .clip(RoundedCornerShape(GlassRadii.Pill))
+                                                        .clip(RoundedCornerShape(GlassRadii.Small))
                                                         .background(previewTagColor)
                                                         .padding(horizontal = 10.dp, vertical = 4.dp)
                                                 )

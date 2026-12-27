@@ -367,20 +367,12 @@ private fun AppliedWallpaperCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(badgeAccent.copy(alpha = if (palette.isDark) 0.22f else 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = sectionIcon,
-                        contentDescription = null,
-                        tint = badgeAccent,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
+                Icon(
+                    imageVector = sectionIcon,
+                    contentDescription = null,
+                    tint = badgeAccent,
+                    modifier = Modifier.size(18.dp)
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = sectionTitle,
