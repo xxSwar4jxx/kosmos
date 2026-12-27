@@ -853,7 +853,7 @@ private fun KosmosScreen(
     }
 
     val showFloatingNav = !showSearchScreen && tab in setOf("Home", "Library", "Applied", "Discover", "Presets")
-    val navBottomClearance = if (showFloatingNav) 104.dp else 28.dp
+    val navBottomClearance = if (showFloatingNav) 16.dp else 28.dp
 
     val handleFavorite: (StoredWallpaper) -> Unit = { wallpaper ->
         metadata.setFavorite(wallpaper.file.name, !metadata.isFavorite(wallpaper.file.name))
@@ -901,6 +901,15 @@ private fun KosmosScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .then(
+                    if (showFloatingNav) {
+                        Modifier
+                            .navigationBarsPadding()
+                            .padding(bottom = GlassNavMetrics.ReservedHeight)
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             Box(
                 modifier = Modifier

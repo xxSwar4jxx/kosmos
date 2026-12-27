@@ -139,6 +139,12 @@ object GlassRadii {
     val Small = 8.dp
 }
 
+object GlassNavMetrics {
+    val BarHeight = 64.dp
+    val VerticalPadding = 12.dp
+    val ReservedHeight = BarHeight + VerticalPadding * 2
+}
+
 /**
  * Optical liquid-glass material: layered tint, inner refraction,
  * thickness shadow, dual rim, and a restrained contact shadow.
@@ -241,7 +247,8 @@ fun Modifier.liquidGlass(
                 colorStops = arrayOf(
                     0.0f to palette.specularTop.copy(alpha = (palette.specularTop.alpha * borderAlphaMultiplier).coerceIn(0f, 1f)),
                     0.28f to palette.specularMid.copy(alpha = (palette.specularMid.alpha * borderAlphaMultiplier).coerceIn(0f, 1f)),
-                    0.7f to palette.specularMid.copy(alpha = (palette.specularMid.alpha * 0.38f * borderAlphaMultiplier).coerceIn(0f, 1f)),
+                    0.7f to (if (palette.isDark) palette.specularMid else palette.specularBottom)
+                        .copy(alpha = ((if (palette.isDark) palette.specularMid.alpha * 0.38f else palette.specularBottom.alpha * 0.72f) * borderAlphaMultiplier).coerceIn(0f, 1f)),
                     1.0f to palette.specularBottom.copy(alpha = (palette.specularBottom.alpha * borderAlphaMultiplier).coerceIn(0f, 1f))
                 ),
                 start = Offset.Zero,

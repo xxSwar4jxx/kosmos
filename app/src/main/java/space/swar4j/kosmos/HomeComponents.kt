@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -369,10 +370,11 @@ fun MiniWallpaperTile(
     val interactionSource = remember { MutableInteractionSource() }
 
     Column(modifier = modifier) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(0.78f)
+                .aspectRatio(if (maxWidth > 220.dp) 1.12f else 0.78f)
                 .clip(RoundedCornerShape(GlassRadii.Tile))
                 .glassPressScale(interactionSource, pressedScale = 0.975f)
                 .clickable(
@@ -460,6 +462,7 @@ fun MiniWallpaperTile(
                     )
                 }
             }
+        }
         }
         Spacer(Modifier.height(8.dp))
         Text(
