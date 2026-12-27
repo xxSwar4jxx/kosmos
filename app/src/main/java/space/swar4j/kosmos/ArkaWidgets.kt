@@ -583,7 +583,7 @@ class MediaWidgetConfigureActivity : ComponentActivity() {
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .liquidGlass(
-                                            shape = RoundedCornerShape(GlassRadii.Pill),
+                                            shape = RoundedCornerShape(GlassRadii.Bar),
                                             tier = GlassTier.Thin,
                                             elevation = 8.dp
                                         )
@@ -1004,7 +1004,7 @@ class MediaWidgetViewerActivity : ComponentActivity() {
                                 .statusBarsPadding()
                                 .padding(horizontal = 16.dp, vertical = 12.dp)
                                 .liquidGlass(
-                                    shape = RoundedCornerShape(GlassRadii.Pill),
+                                    shape = RoundedCornerShape(GlassRadii.Bar),
                                     tier = GlassTier.Chrome,
                                     elevation = 10.dp
                                 )
