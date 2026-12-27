@@ -95,14 +95,14 @@
     <string name="label_preview_unavailable">Preview unavailable</string>
 
     <!-- Home Screen -->
-    <string name="home_spotlight_live">Live Spotlight</string>
-    <string name="home_spotlight_featured">Featured</string>
-    <string name="home_spotlight_studio">Arka Studio</string>
-    <string name="home_hero_default_title">Craft your screen</string>
-    <string name="home_hero_live_subtitle">Ready to preview as live wallpaper</string>
-    <string name="home_hero_static_subtitle">Tap to inspect or apply instantly</string>
-    <string name="home_hero_default_subtitle">Import photos, looping videos, or explore curated art</string>
-    <string name="home_explore_discover">Explore Discover</string>
+    <string name="home_spotlight_live">Live</string>
+    <string name="home_spotlight_featured">From your library</string>
+    <string name="home_spotlight_studio">Library</string>
+    <string name="home_hero_default_title">No wallpaper selected</string>
+    <string name="home_hero_live_subtitle">Preview this live wallpaper</string>
+    <string name="home_hero_static_subtitle">Open details or apply it</string>
+    <string name="home_hero_default_subtitle">Import a photo or video, or browse Discover</string>
+    <string name="home_explore_discover">Open Discover</string>
     <string name="home_action_gallery">Gallery</string>
     <string name="home_action_gallery_sub">Photos &amp; video</string>
     <string name="home_action_files">Files</string>
@@ -118,14 +118,14 @@
     <string name="library_search_hint">Search your wallpapers</string>
     <string name="library_empty_filtered_title">Nothing found</string>
     <string name="library_empty_filtered_sub">Try another filter or clear your search query.</string>
-    <string name="library_empty_title">A blank canvas</string>
-    <string name="library_empty_sub">Import a wallpaper to start building your library.</string>
+    <string name="library_empty_title">Library is empty</string>
+    <string name="library_empty_sub">Import a wallpaper to keep it here.</string>
     <string name="library_clear_filters">Clear filters</string>
     <string name="library_choose_wallpaper">Choose a wallpaper</string>
 
     <!-- Discover Screen -->
     <string name="discover_title">Discover</string>
-    <string name="discover_subtitle">Fresh wallpapers selected for you</string>
+    <string name="discover_subtitle">Catalogue and web results</string>
     <string name="discover_offline_title">Offline right now</string>
     <string name="discover_offline_sub">Connect to the internet to discover fresh wallpapers from across the web.</string>
     <string name="discover_empty_title">Nothing here yet</string>

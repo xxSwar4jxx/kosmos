@@ -368,10 +368,7 @@ private fun AppliedWallpaperCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(badgeAccent.copy(alpha = if (palette.isDark) 0.22f else 0.14f)),
+                    modifier = Modifier.size(22.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

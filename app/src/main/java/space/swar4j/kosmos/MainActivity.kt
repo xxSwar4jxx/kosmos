@@ -64,7 +64,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Check
@@ -96,7 +95,6 @@ import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Collections
@@ -953,9 +951,9 @@ private fun KosmosScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .liquidGlass(
-                                    shape = RoundedCornerShape(GlassRadii.Pill),
+                                    shape = RoundedCornerShape(GlassRadii.Chrome),
                                     tier = GlassTier.Thin,
-                                    elevation = 8.dp
+                                    elevation = 6.dp
                                 )
                                 .padding(horizontal = 8.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -1001,10 +999,10 @@ private fun KosmosScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .liquidGlass(
-                                    shape = RoundedCornerShape(GlassRadii.Pill),
-                                    tier = GlassTier.Thin,
-                                    elevation = 10.dp,
-                                    borderAlphaMultiplier = 1.05f
+                                    shape = RoundedCornerShape(GlassRadii.Chrome),
+                                    tier = GlassTier.Chrome,
+                                    elevation = 8.dp,
+                                    borderAlphaMultiplier = 1.12f
                                 )
                                 .padding(start = 10.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -1025,10 +1023,7 @@ private fun KosmosScreen(
                                 ) {
                                     Text(
                                         text = stringResource(R.string.app_name),
-                                        style = MaterialTheme.typography.titleLarge.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = (-0.3).sp
-                                        ),
+                                        style = MaterialTheme.typography.titleLarge,
                                         color = palette.textPrimary
                                     )
                                     if (availableUpdate != null) {
@@ -3169,7 +3164,7 @@ private fun KosmosScreen(
         GlassDialog(onDismissRequest = { showWhatsNew = false }) {
             GlassBadge(
                 text = "v${BuildConfig.VERSION_NAME}",
-                leadingIcon = Icons.Rounded.AutoAwesome,
+                leadingIcon = Icons.Outlined.Wallpaper,
                 containerColor = palette.accent.copy(alpha = 0.22f),
                 contentColor = palette.accent,
                 borderColor = palette.accent.copy(alpha = 0.45f)
@@ -3303,15 +3298,7 @@ private fun KosmosScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(palette.accent.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(icon, contentDescription = null, tint = palette.accent, modifier = Modifier.size(20.dp))
-                        }
+                        Icon(icon, contentDescription = null, tint = palette.accent, modifier = Modifier.size(20.dp))
                         Text(
                             text = label,
                             style = MaterialTheme.typography.titleMedium,
@@ -3383,7 +3370,7 @@ private fun WallpaperTile(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(0.78f)
-                    .padding(6.dp)
+                    .padding(4.dp)
                     .clip(RoundedCornerShape(GlassRadii.InnerMedia))
                     .glassPressScale(interactionSource, pressedScale = 0.97f)
                     .clickable(
@@ -3411,7 +3398,7 @@ private fun WallpaperTile(
                 if (wallpaper.isAnimated || wallpaper.isPreset) {
                     GlassBadge(
                         text = stringResource(if (wallpaper.isAnimated) R.string.label_live else R.string.label_built_in),
-                        leadingIcon = if (wallpaper.isAnimated) Icons.Outlined.PlayCircle else Icons.Outlined.AutoAwesome,
+                        leadingIcon = if (wallpaper.isAnimated) Icons.Outlined.PlayCircle else Icons.Outlined.Collections,
                         containerColor = palette.imageBadgeFill,
                         contentColor = Color.White,
                         borderColor = palette.imageBadgeBorder,
@@ -3872,20 +3859,12 @@ private fun SettingsGroup(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (icon != null) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(palette.accent.copy(alpha = if (palette.isDark) 0.18f else 0.12f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = palette.accent,
-                            modifier = Modifier.size(17.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = palette.accent,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
                 Text(
                     text = title,
