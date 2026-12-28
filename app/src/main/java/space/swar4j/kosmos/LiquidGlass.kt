@@ -127,21 +127,22 @@ enum class GlassTier {
 
 object GlassRadii {
     val Pill = 999.dp
-    val Sheet = 32.dp
-    val Dialog = 30.dp
-    val Hero = 28.dp
-    val Card = 24.dp
-    val Tile = 22.dp
-    val InnerMedia = 16.dp
-    val Control = 18.dp
-    val Input = 20.dp
-    val Small = 12.dp
+    val Sheet = 22.dp
+    val Dialog = 20.dp
+    val Hero = 18.dp
+    val Card = 16.dp
+    val Tile = 14.dp
+    val InnerMedia = 10.dp
+    val Control = 12.dp
+    val Input = 12.dp
+    val Small = 8.dp
+    val Chrome = 18.dp
 }
 
 /**
- * Core Liquid Glass material modifier.
- * Combines directional translucent tinting, overhead specular sheen,
- * multi-stop hairline border refraction, and soft depth elevation.
+ * Optical liquid-glass material.
+ * Builds a readable frosted body, a directional inner refraction wash,
+ * a thickness cue along the lower edge, and a dual specular rim.
  * Zero per-frame allocations through [drawWithCache].
  */
 fun Modifier.liquidGlass(
@@ -155,11 +156,11 @@ fun Modifier.liquidGlass(
     val palette = LocalGlassPalette.current
     val resolvedElevation = elevation ?: when (tier) {
         GlassTier.UltraThin -> 0.dp
-        GlassTier.Thin -> 2.dp
-        GlassTier.Regular -> 6.dp
-        GlassTier.Thick -> 14.dp
-        GlassTier.Chrome -> 18.dp
-        GlassTier.Elevated -> 22.dp
+        GlassTier.Thin -> 1.dp
+        GlassTier.Regular -> 3.dp
+        GlassTier.Thick -> 8.dp
+        GlassTier.Chrome -> 10.dp
+        GlassTier.Elevated -> 12.dp
     }
     val baseFill = tintOverride ?: when (tier) {
         GlassTier.UltraThin -> palette.glassUltraThin
@@ -170,20 +171,20 @@ fun Modifier.liquidGlass(
         GlassTier.Elevated -> palette.glassElevated
     }
     val borderWidth = when (tier) {
-        GlassTier.UltraThin -> 0.6.dp
-        GlassTier.Thin -> 0.75.dp
-        GlassTier.Regular -> 0.85.dp
-        GlassTier.Thick -> 1.dp
-        GlassTier.Chrome -> 1.dp
-        GlassTier.Elevated -> 1.1.dp
+        GlassTier.UltraThin -> 0.7.dp
+        GlassTier.Thin -> 0.85.dp
+        GlassTier.Regular -> 1.dp
+        GlassTier.Thick -> 1.05.dp
+        GlassTier.Chrome -> 1.1.dp
+        GlassTier.Elevated -> 1.15.dp
     }
     val sheenAlphaScale = when (tier) {
-        GlassTier.UltraThin -> 0.45f
-        GlassTier.Thin -> 0.65f
-        GlassTier.Regular -> 0.85f
-        GlassTier.Thick -> 0.9f
-        GlassTier.Chrome -> 1.0f
-        GlassTier.Elevated -> 1.0f
+        GlassTier.UltraThin -> 0.55f
+        GlassTier.Thin -> 0.72f
+        GlassTier.Regular -> 0.9f
+        GlassTier.Thick -> 0.95f
+        GlassTier.Chrome -> 1.05f
+        GlassTier.Elevated -> 1.08f
     } * highlightStrength
 
     val shadowMod = if (resolvedElevation > 0.dp) {
@@ -211,55 +212,86 @@ fun Modifier.liquidGlass(
                     is Outline.Rectangle -> addRect(outline.rect)
                 }
             }
-            val bodyBrush = Brush.linearGradient(
+            val bodyBrush = Brush.verticalGradient(
                 colorStops = arrayOf(
-                    0.0f to lerpColor(baseFill, palette.innerSheenTop, if (palette.isDark) 0.14f else 0.35f),
-                    0.48f to baseFill,
-                    1.0f to baseFill.copy(alpha = (baseFill.alpha * if (palette.isDark) 0.86f else 0.92f).coerceIn(0f, 1f))
-                ),
-                start = Offset.Zero,
-                end = Offset(size.width, size.height)
+                    0.0f to lerpColor(baseFill, palette.innerSheenTop, if (palette.isDark) 0.18f else 0.42f),
+                    0.42f to baseFill,
+                    1.0f to lerpColor(
+                        baseFill,
+                        if (palette.isDark) Color.Black else Color(0xFF1C1A17),
+                        if (palette.isDark) 0.16f else 0.06f
+                    )
+                )
             )
             val topSheenBrush = Brush.verticalGradient(
                 colorStops = arrayOf(
                     0.0f to palette.innerSheenTop.copy(alpha = (palette.innerSheenTop.alpha * sheenAlphaScale).coerceIn(0f, 1f)),
-                    0.38f to palette.innerSheenBottom,
+                    0.28f to palette.innerSheenBottom,
                     1.0f to Color.Transparent
                 ),
                 startY = 0f,
-                endY = size.height * 0.55f
+                endY = size.height * 0.48f
+            )
+            val thicknessBrush = Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.0f to Color.Transparent,
+                    0.72f to Color.Transparent,
+                    1.0f to (if (palette.isDark) Color.Black else Color(0xFF1C1A17))
+                        .copy(alpha = if (palette.isDark) 0.22f else 0.08f)
+                )
             )
             val rimBrush = Brush.linearGradient(
                 colorStops = arrayOf(
                     0.0f to palette.specularTop.copy(alpha = (palette.specularTop.alpha * borderAlphaMultiplier).coerceIn(0f, 1f)),
-                    0.36f to palette.specularMid.copy(alpha = (palette.specularMid.alpha * borderAlphaMultiplier).coerceIn(0f, 1f)),
-                    0.72f to palette.specularMid.copy(alpha = (palette.specularMid.alpha * 0.45f * borderAlphaMultiplier).coerceIn(0f, 1f)),
+                    0.28f to palette.specularMid.copy(alpha = (palette.specularMid.alpha * borderAlphaMultiplier).coerceIn(0f, 1f)),
+                    0.68f to palette.specularMid.copy(alpha = (palette.specularMid.alpha * 0.38f * borderAlphaMultiplier).coerceIn(0f, 1f)),
                     1.0f to palette.specularBottom.copy(alpha = (palette.specularBottom.alpha * borderAlphaMultiplier).coerceIn(0f, 1f))
                 ),
                 start = Offset.Zero,
                 end = Offset(size.width, size.height)
             )
+            val innerRimBrush = Brush.linearGradient(
+                colorStops = arrayOf(
+                    0.0f to Color.White.copy(alpha = ((if (palette.isDark) 0.22f else 0.55f) * sheenAlphaScale).coerceIn(0f, 1f)),
+                    0.45f to Color.White.copy(alpha = ((if (palette.isDark) 0.06f else 0.18f) * sheenAlphaScale).coerceIn(0f, 1f)),
+                    1.0f to Color.Transparent
+                ),
+                start = Offset.Zero,
+                end = Offset(size.width * 0.7f, size.height * 0.7f)
+            )
             val topCatchBrush = Brush.horizontalGradient(
                 colors = listOf(
                     Color.Transparent,
-                    Color.White.copy(alpha = ((if (palette.isDark) 0.34f else 0.72f) * sheenAlphaScale).coerceIn(0f, 1f)),
+                    Color.White.copy(alpha = ((if (palette.isDark) 0.42f else 0.78f) * sheenAlphaScale).coerceIn(0f, 1f)),
                     Color.Transparent
                 ),
-                startX = size.width * 0.08f,
-                endX = size.width * 0.92f
+                startX = size.width * 0.12f,
+                endX = size.width * 0.78f
+            )
+            val leftCatchBrush = Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = ((if (palette.isDark) 0.18f else 0.42f) * sheenAlphaScale).coerceIn(0f, 1f)),
+                    Color.Transparent
+                )
             )
             onDrawBehind {
                 drawPath(clipPath, bodyBrush)
                 clipPath(clipPath) {
                     drawRect(topSheenBrush)
-                    // Subtle top specular highlight band simulating curved glass refraction
+                    drawRect(thicknessBrush)
                     drawRect(
                         brush = topCatchBrush,
-                        topLeft = Offset(0f, strokePx * 0.6f),
-                        size = Size(size.width, 1.3.dp.toPx())
+                        topLeft = Offset(0f, strokePx * 0.55f),
+                        size = Size(size.width, 1.15.dp.toPx())
+                    )
+                    drawRect(
+                        brush = leftCatchBrush,
+                        topLeft = Offset(strokePx * 0.45f, 0f),
+                        size = Size(1.05.dp.toPx(), size.height * 0.62f)
                     )
                 }
                 drawPath(clipPath, rimBrush, style = Stroke(width = strokePx))
+                drawPath(clipPath, innerRimBrush, style = Stroke(width = (strokePx * 0.55f).coerceAtLeast(0.6f)))
             }
         }
 }
@@ -364,9 +396,8 @@ fun Modifier.safeBackdropBlur(radiusDp: Dp): Modifier = composed {
 }
 
 /**
- * Rich, battery-friendly ambient mesh backdrop so translucent Liquid Glass surfaces
- * visibly refract depth and color without continuous idle animations.
- * Softly shifts orb hue when navigating between destinations.
+ * Quiet studio-light canvas so glass can pick up depth without decorative blobs.
+ * A single key wash and a cooler fill shift slightly between destinations.
  */
 @Composable
 fun AmbientGlassBackdrop(
@@ -375,62 +406,57 @@ fun AmbientGlassBackdrop(
     content: @Composable BoxScope.() -> Unit
 ) {
     val palette = LocalGlassPalette.current
-    val targetOrbPrimary = when (activeTab) {
-        "Library" -> lerpColor(palette.orbPrimary, palette.orbSecondary, 0.35f)
-        "Applied" -> lerpColor(palette.orbPrimary, palette.orbTertiary, 0.38f)
-        "Discover" -> lerpColor(palette.orbSecondary, palette.orbTertiary, 0.32f)
-        "Presets" -> lerpColor(palette.orbTertiary, palette.orbPrimary, 0.4f)
-        "Settings" -> lerpColor(palette.orbPrimary, palette.orbSecondary, 0.65f)
-        "Search" -> lerpColor(palette.orbSecondary, palette.orbPrimary, 0.25f)
+    val targetKey = when (activeTab) {
+        "Library" -> lerpColor(palette.orbPrimary, palette.orbSecondary, 0.28f)
+        "Applied" -> lerpColor(palette.orbPrimary, palette.orbTertiary, 0.32f)
+        "Discover" -> lerpColor(palette.orbSecondary, palette.orbPrimary, 0.22f)
+        "Presets" -> lerpColor(palette.orbTertiary, palette.orbPrimary, 0.36f)
+        "Settings" -> lerpColor(palette.orbPrimary, palette.orbSecondary, 0.48f)
+        "Search" -> lerpColor(palette.orbSecondary, palette.orbPrimary, 0.18f)
         else -> palette.orbPrimary
     }
-    val targetOrbSecondary = when (activeTab) {
-        "Discover" -> lerpColor(palette.orbPrimary, palette.orbSecondary, 0.22f)
-        "Applied" -> lerpColor(palette.orbSecondary, palette.orbTertiary, 0.45f)
-        "Presets" -> lerpColor(palette.orbSecondary, palette.orbPrimary, 0.55f)
-        "Library" -> lerpColor(palette.orbTertiary, palette.orbPrimary, 0.4f)
+    val targetFill = when (activeTab) {
+        "Discover" -> lerpColor(palette.orbPrimary, palette.orbSecondary, 0.18f)
+        "Applied" -> lerpColor(palette.orbSecondary, palette.orbTertiary, 0.34f)
+        "Presets" -> lerpColor(palette.orbSecondary, palette.orbPrimary, 0.4f)
+        "Library" -> lerpColor(palette.orbTertiary, palette.orbSecondary, 0.3f)
         else -> palette.orbSecondary
     }
-    val orb1 by animateColorAsState(targetOrbPrimary, tween(650), label = "orb1")
-    val orb2 by animateColorAsState(targetOrbSecondary, tween(650), label = "orb2")
-    val orb3 = palette.orbTertiary
+    val keyLight by animateColorAsState(targetKey, tween(650), label = "key-light")
+    val fillLight by animateColorAsState(targetFill, tween(650), label = "fill-light")
 
     Box(modifier = modifier.fillMaxSize()) {
-        // Base gradient + soft radial light orbs (blurred further on API 31+ for silky optical diffusion)
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Brush.verticalGradient(palette.backdropBase))
-                .safeBackdropBlur(if (palette.isDark) 34.dp else 40.dp)
         ) {
             val w = size.width
             val h = size.height
-            drawCircle(
+            drawRect(
                 brush = Brush.radialGradient(
-                    colors = listOf(orb1, orb1.copy(alpha = 0f)),
-                    center = Offset(w * 0.16f, h * 0.14f),
-                    radius = w * 0.78f
-                ),
-                radius = w * 0.78f,
-                center = Offset(w * 0.16f, h * 0.14f)
+                    colors = listOf(keyLight, keyLight.copy(alpha = 0f)),
+                    center = Offset(w * 0.18f, h * 0.0f),
+                    radius = w * 1.15f
+                )
             )
-            drawCircle(
+            drawRect(
                 brush = Brush.radialGradient(
-                    colors = listOf(orb2, orb2.copy(alpha = 0f)),
-                    center = Offset(w * 0.88f, h * 0.34f),
-                    radius = w * 0.72f
-                ),
-                radius = w * 0.72f,
-                center = Offset(w * 0.88f, h * 0.34f)
+                    colors = listOf(fillLight, fillLight.copy(alpha = 0f)),
+                    center = Offset(w * 0.92f, h * 0.78f),
+                    radius = w * 0.95f
+                )
             )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(orb3, orb3.copy(alpha = 0f)),
-                    center = Offset(w * 0.42f, h * 0.86f),
-                    radius = w * 0.85f
-                ),
-                radius = w * 0.85f,
-                center = Offset(w * 0.42f, h * 0.86f)
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        (if (palette.isDark) Color.Black else Color(0xFF1C1A17))
+                            .copy(alpha = if (palette.isDark) 0.28f else 0.06f)
+                    ),
+                    startY = h * 0.62f,
+                    endY = h
+                )
             )
         }
         content()
@@ -909,13 +935,13 @@ fun FloatingGlassNavBar(
             modifier = Modifier
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
-                .height(66.dp)
+                .height(64.dp)
                 .liquidGlass(
-                    shape = RoundedCornerShape(GlassRadii.Pill),
+                    shape = RoundedCornerShape(GlassRadii.Chrome),
                     tier = GlassTier.Chrome,
-                    elevation = 20.dp,
-                    borderAlphaMultiplier = 1.12f,
-                    highlightStrength = 1.1f
+                    elevation = 10.dp,
+                    borderAlphaMultiplier = 1.18f,
+                    highlightStrength = 1.12f
                 )
                 .padding(5.dp)
         ) {
@@ -935,12 +961,12 @@ fun FloatingGlassNavBar(
                         .width(slotWidth)
                         .fillMaxHeight()
                         .liquidGlass(
-                            shape = RoundedCornerShape(GlassRadii.Pill),
+                            shape = RoundedCornerShape(14.dp),
                             tier = GlassTier.Regular,
                             tintOverride = if (palette.isDark) {
-                                lerpColor(Color.White.copy(alpha = 0.16f), palette.accent.copy(alpha = 0.30f), 0.55f)
+                                lerpColor(Color.White.copy(alpha = 0.14f), palette.accent.copy(alpha = 0.26f), 0.5f)
                             } else {
-                                lerpColor(Color.White.copy(alpha = 0.96f), palette.accent.copy(alpha = 0.14f), 0.35f)
+                                lerpColor(Color.White.copy(alpha = 0.96f), palette.accent.copy(alpha = 0.12f), 0.32f)
                             },
                             elevation = 5.dp,
                             borderAlphaMultiplier = 1.25f,
@@ -973,7 +999,7 @@ fun FloatingGlassNavBar(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(GlassRadii.Pill))
+                            .clip(RoundedCornerShape(14.dp))
                             .glassPressScale(interactionSource, pressedScale = 0.92f)
                             .clickable(
                                 interactionSource = interactionSource,
@@ -1038,11 +1064,11 @@ fun GlassSearchField(
         modifier = modifier
             .height(50.dp)
             .liquidGlass(
-                shape = RoundedCornerShape(GlassRadii.Pill),
+                shape = RoundedCornerShape(GlassRadii.Input),
                 tier = if (focused) GlassTier.Regular else GlassTier.Thin,
-                borderAlphaMultiplier = 0.6f
+                borderAlphaMultiplier = if (focused) 1.2f else 0.9f
             )
-            .border(1.dp, borderTint, RoundedCornerShape(GlassRadii.Pill))
+            .border(1.dp, borderTint, RoundedCornerShape(GlassRadii.Input))
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1237,7 +1263,7 @@ fun GlassDropdownMenu(
         modifier = modifier
             .widthIn(min = 180.dp)
             .background(palette.glassElevated),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(GlassRadii.Card),
         containerColor = palette.glassElevated,
         tonalElevation = 0.dp,
         shadowElevation = 18.dp,
@@ -1335,9 +1361,9 @@ fun GlassDialog(
                     .liquidGlass(
                         shape = RoundedCornerShape(GlassRadii.Dialog),
                         tier = GlassTier.Elevated,
-                        elevation = 28.dp,
-                        borderAlphaMultiplier = 1.2f,
-                        highlightStrength = 1.15f
+                        elevation = 14.dp,
+                        borderAlphaMultiplier = 1.22f,
+                        highlightStrength = 1.16f
                     )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -1417,9 +1443,9 @@ fun GlassBottomSheet(
                         .liquidGlass(
                             shape = RoundedCornerShape(GlassRadii.Sheet),
                             tier = GlassTier.Elevated,
-                            elevation = 28.dp,
-                            borderAlphaMultiplier = 1.18f,
-                            highlightStrength = 1.1f
+                            elevation = 14.dp,
+                            borderAlphaMultiplier = 1.2f,
+                            highlightStrength = 1.12f
                         )
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
@@ -1469,9 +1495,9 @@ fun GlassSnackbarHost(
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
                 .liquidGlass(
-                    shape = RoundedCornerShape(GlassRadii.Pill),
+                    shape = RoundedCornerShape(GlassRadii.Card),
                     tier = GlassTier.Elevated,
-                    elevation = 16.dp,
+                    elevation = 10.dp,
                     borderAlphaMultiplier = 1.1f
                 )
                 .padding(horizontal = 18.dp, vertical = 13.dp),
@@ -1553,36 +1579,20 @@ fun GlassEmptyState(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
-        GlassCard(
+        Column(
             modifier = Modifier
                 .widthIn(max = 360.dp)
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp),
-            shape = RoundedCornerShape(GlassRadii.Hero),
-            tier = GlassTier.Thin
+                .padding(horizontal = 12.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                GlassSurface(
-                    modifier = Modifier.size(68.dp),
-                    shape = RoundedCornerShape(22.dp),
-                    tier = GlassTier.Regular,
-                    tintOverride = (iconTint ?: palette.accent).copy(alpha = if (palette.isDark) 0.16f else 0.12f)
-                ) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = iconTint ?: palette.accent,
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint ?: palette.accent,
+                    modifier = Modifier.size(28.dp)
+                )
+                Spacer(Modifier.height(14.dp))
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
@@ -1605,7 +1615,6 @@ fun GlassEmptyState(
                         height = 46.dp
                     )
                 }
-            }
         }
     }
 }

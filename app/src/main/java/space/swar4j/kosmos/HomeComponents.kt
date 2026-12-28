@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
@@ -29,7 +28,7 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Wallpaper
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -69,13 +68,13 @@ fun HomeHeroSpotlight(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(238.dp)
-            .glassPressScale(interactionSource, pressedScale = 0.98f)
+            .height(248.dp)
+            .glassPressScale(interactionSource, pressedScale = 0.985f)
             .liquidGlass(
                 shape = shape,
                 tier = GlassTier.Regular,
-                elevation = 14.dp,
-                borderAlphaMultiplier = 1.15f
+                elevation = 8.dp,
+                borderAlphaMultiplier = 1.18f
             )
             .clickable(
                 interactionSource = interactionSource,
@@ -109,11 +108,10 @@ fun HomeHeroSpotlight(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
-                        Brush.linearGradient(
+                        Brush.verticalGradient(
                             colors = listOf(
-                                palette.accent.copy(alpha = if (palette.isDark) 0.42f else 0.30f),
-                                palette.accentSecondary.copy(alpha = if (palette.isDark) 0.34f else 0.25f),
-                                if (palette.isDark) Color(0xFF14111E) else Color(0xFF282B3A)
+                                palette.accent.copy(alpha = if (palette.isDark) 0.28f else 0.18f),
+                                if (palette.isDark) Color(0xFF161310) else Color(0xFF3A342C)
                             )
                         )
                     )
@@ -125,7 +123,7 @@ fun HomeHeroSpotlight(
                     .align(Alignment.TopEnd)
                     .padding(20.dp)
                     .size(92.dp)
-                    .clip(RoundedCornerShape(24.dp)),
+                    .clip(RoundedCornerShape(12.dp)),
                 contentScale = ContentScale.Crop,
                 alpha = 0.92f
             )
@@ -141,7 +139,7 @@ fun HomeHeroSpotlight(
             containerColor = palette.imageBadgeFill,
             contentColor = palette.imageBadgeText,
             borderColor = palette.imageBadgeBorder,
-            leadingIcon = if (wallpaper?.isAnimated == true) Icons.Outlined.PlayCircle else Icons.Rounded.AutoAwesome,
+            leadingIcon = if (wallpaper?.isAnimated == true) Icons.Outlined.PlayCircle else Icons.Outlined.Collections,
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(14.dp)
@@ -167,7 +165,7 @@ fun HomeHeroSpotlight(
         ) {
             Text(
                 text = wallpaper?.title ?: stringResource(R.string.home_hero_default_title),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.headlineSmall,
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -209,7 +207,7 @@ fun HomeHeroSpotlight(
                 } else {
                     GlassButton(
                         text = stringResource(R.string.home_explore_discover),
-                        leadingIcon = Icons.Outlined.AutoAwesome,
+                        leadingIcon = Icons.Outlined.Wallpaper,
                         onClick = onExplore,
                         height = 42.dp,
                         contentPadding = PaddingValues(horizontal = 18.dp)
@@ -231,8 +229,8 @@ fun HomeActionCard(
 ) {
     val palette = LocalGlassPalette.current
     GlassCard(
-        modifier = modifier.height(118.dp),
-        shape = RoundedCornerShape(GlassRadii.Tile),
+        modifier = modifier.height(78.dp),
+        shape = RoundedCornerShape(GlassRadii.Control),
         tier = GlassTier.Thin,
         enabled = enabled,
         onClick = onClick
@@ -240,47 +238,24 @@ fun HomeActionCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.Start
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .liquidGlass(
-                        shape = CircleShape,
-                        tier = GlassTier.Regular,
-                        tintOverride = palette.accent.copy(alpha = if (palette.isDark) 0.22f else 0.16f),
-                        elevation = 0.dp,
-                        borderAlphaMultiplier = 0.85f
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (enabled) palette.accent else palette.textTertiary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (enabled) palette.textPrimary else palette.textTertiary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (!subtitle.isNullOrBlank()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.textTertiary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = subtitle ?: title,
+                tint = if (enabled) palette.accent else palette.textTertiary,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (enabled) palette.textPrimary else palette.textTertiary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -391,7 +366,7 @@ fun MiniWallpaperTile(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(0.95f)
-                    .padding(6.dp)
+                    .padding(4.dp)
                     .clip(RoundedCornerShape(GlassRadii.InnerMedia))
                     .glassPressScale(interactionSource, pressedScale = 0.97f)
                     .clickable(
@@ -570,7 +545,7 @@ fun PresetTile(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(0.78f)
-                    .padding(6.dp)
+                    .padding(4.dp)
                     .clip(RoundedCornerShape(GlassRadii.InnerMedia))
                     .glassPressScale(interactionSource, pressedScale = 0.97f)
                     .clickable(
